@@ -10,8 +10,9 @@
 // comprobado él mismo, con su hora: si una incidencia ya no sale en el directo, «ya no está en el directo del radar»,
 // nunca «ha terminado» ni «su fuente la ha retirado» (puede que la fuente esté caída, y los terremotos salen del
 // directo a los dos días aunque sigan en el catálogo del IGN). Lo calculado por el radar (la posición estimada de un
-// vehículo por su horario) va como aproximado.
+// vehículo por su horario, o lo que devolvería Renfe si un tren llegara así a su destino) va como aproximado.
 import { serverTextEn } from './en-servidor.js';
+import { compensationFor } from './indemnizacion.js';
 import { modeInfo } from './modos.js';
 import { shortHash } from './seguir.js';
 
@@ -66,6 +67,9 @@ const EN = {
   'Retraso: {n} min': 'Delay: {n} min', 'En hora': 'On time', 'Adelantado {n} min': '{n} min early', 'Con retraso': 'Delayed',
   'Sin datos de retraso': 'No delay data',
   'Posición estimada por su horario (aprox.)': 'Position estimated from its timetable (approx.)',
+  '{who} devuelve el {share} % si llega así (aprox.)': '{who} pays back {share}% if it arrives like this (approx.)',
+  '{who} devuelve al menos el {share} % si llega así (aprox.)': '{who} pays back at least {share}% if it arrives like this (approx.)',
+  '{who} da un viaje gratis si llega así (aprox.)': '{who} gives a free trip if it arrives like this (approx.)',
   'Próxima parada: {stop}': 'Next stop: {stop}', 'Parado en {stop}': 'Stopped at {stop}',
   'En circulación · comprobado: {when}': 'Running · checked: {when}',
   'Estación': 'Station', 'Estación de {network}': '{network} station', 'Parada': 'Stop',
@@ -305,6 +309,7 @@ export function vehicleShare(v, { now, lang = 'es', credit = null }) {
     : delay > 0 ? say(lang, 'Retraso: {n} min', { n: Math.round(delay) }) : delay < 0 ? say(lang, 'Adelantado {n} min', { n: Math.round(-delay) }) : say(lang, 'En hora');
   const color = delay === null ? ACCENT : delay >= 30 ? SEVERITY_COLORS['muy alta'] : delay >= 15 ? SEVERITY_COLORS.alta : delay >= 5 ? SEVERITY_COLORS.media : '#0ca30c';
   const stop = v.stopped && v.current ? say(lang, 'Parado en {stop}', { stop: v.current }) : v.next ? say(lang, 'Próxima parada: {stop}', { stop: v.next }) : null;
+  const refund = refundText(compensationFor(v), lang);
   const seen = finite(v.fixTime) ?? now;
   return finish({
     kind: 'vehiculo',
@@ -312,7 +317,7 @@ export function vehicleShare(v, { now, lang = 'es', credit = null }) {
     kicker: [cap(say(lang, noun)), v.operator].filter(Boolean).join(' · '),
     title: clip(title, 120),
     description: clip([v.origin, v.destination].filter(Boolean).join(' → '), 200),
-    details: [delayText, stop, v.estimated && say(lang, 'Posición estimada por su horario (aprox.)')].filter(Boolean),
+    details: [delayText, refund, stop, v.estimated && say(lang, 'Posición estimada por su horario (aprox.)')].filter(Boolean),
     color,
     point,
     route: null,
@@ -321,6 +326,14 @@ export function vehicleShare(v, { now, lang = 'es', credit = null }) {
     credit: clip(credit ?? '', 300),
     lang,
   });
+}
+
+/** Lo que devolvería Renfe si el tren llega así a su destino (domain/indemnizacion.js), en corto; null si nada. */
+function refundText(c, lang) {
+  if (!c) return null;
+  const { reached: s, rule: r } = c;
+  if (s.free) return say(lang, '{who} da un viaje gratis si llega así (aprox.)', { who: r.who });
+  return say(lang, r.minimum ? '{who} devuelve al menos el {share} % si llega así (aprox.)' : '{who} devuelve el {share} % si llega así (aprox.)', { who: r.who, share: s.share });
 }
 
 /**
