@@ -76,6 +76,10 @@ test('Cercanías: 50 % desde 60 min y 100 % con más de 90; en Valencia, además
   assert.deepEqual([16, 59, 60, 91].map((d) => got(cerc('Madrid', 'C5', d))), [null, null, 50, 100]);
   assert.deepEqual([15, 16, 59, 60, 91].map((d) => got(cerc('Valencia', 'C1', d))), [null, 'Devolución Exprés', 'Devolución Exprés', 50, 100]);
   assert.deepEqual(compensationFor(cerc('Valencia', 'C1', 20)).next, { min: 60, share: 50 });
+  // El billete gratis es en lugar del dinero: con 60 min o más, una cosa u otra.
+  assert.equal(compensationFor(cerc('Valencia', 'C1', 20)).alternative, null);
+  assert.deepEqual(compensationFor(cerc('Valencia', 'C1', 75)).alternative, { min: 16, share: 0, free: 'Devolución Exprés' });
+  assert.equal(compensationFor(cerc('Madrid', 'C5', 75)).alternative, null);
   // Sin la clave de su línea no se sabe su núcleo: la regla de Cercanías, sin el billete gratis.
   assert.equal(got(cerc('Valencia', 'C1', 20, { follow: [numberedServiceKey({ operator: 'Renfe', number: '23456' })] })), null);
   // El núcleo con «/» en su nombre se lee bien.
@@ -86,6 +90,9 @@ test('Rodalies: viaje gratis con más de 15 min, 50 % con más de 30 y 100 % con
   assert.deepEqual([15, 16, 30, 31, 60, 61].map((d) => got(cerc('Catalunya', 'R2', d))),
     [null, 'Devolució Xpress', 'Devolució Xpress', 50, 50, 100]);
   assert.equal(compensationFor(cerc('Catalunya', 'R2', 40)).rule.who, 'Rodalies');
+  // La Devolució Xpress no se acumula: con más de 30 min, el dinero o el viaje gratis.
+  assert.deepEqual(compensationFor(cerc('Catalunya', 'R2', 40)).alternative, { min: 16, share: 0, free: 'Devolució Xpress' });
+  assert.equal(compensationFor(ld('AVE', 75)).alternative, null);
 });
 
 test('el mínimo de la UE es el suelo de todas las reglas: ningún retraso da menos', () => {
@@ -112,4 +119,13 @@ test('sólo con el retraso que publica Renfe: ni estimados, ni sin retraso, ni a
   // El retraso, en minutos enteros: 59,6 cuenta como 60.
   assert.equal(got(ld('AVE', 59.6)), 50);
   assert.equal(got(ld('AVE', 59.4)), null);
+});
+
+test('un tren ya parado en la estación de su destino no enseña nada: su retraso ya no es el de su llegada', () => {
+  const llegado = { stopped: true, current: 'Aranjuez', destination: 'Aranjuez' };
+  assert.equal(compensationFor(cerc('Madrid', 'C3', 75, llegado)), null);
+  assert.equal(compensationFor(ld('AVE', 95, { stopped: true, current: 'Sevilla-Santa Justa', destination: 'Sevilla-Santa Justa' })), null);
+  // Parado en otra estación, o moviéndose hacia su destino: sí.
+  assert.equal(got(cerc('Madrid', 'C3', 75, { stopped: true, current: 'Pinto', destination: 'Aranjuez' })), 50);
+  assert.equal(got(cerc('Madrid', 'C3', 75, { stopped: false, current: 'Aranjuez', destination: 'Aranjuez' })), 50);
 });
