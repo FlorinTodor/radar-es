@@ -185,7 +185,7 @@ export function makeFollowBot({ read, trayectos = {}, store, clock, creditOf = (
   };
   /** Los hechos de lo que se sigue: los de avisos.js y los de los trayectos, con sus textos en el idioma de `tr`. */
   const factsOf = (keys, provinces, c, tr = ES) => {
-    const facts = collectFacts({ keys, provinces, ...c, tr });
+    const facts = collectFacts({ keys, provinces, ...c, tr, webUrl });
     for (const [key, list] of collectTrayectoFacts({ keys, ...c, stopsOf, tr })) facts.set(key, list);
     return facts;
   };

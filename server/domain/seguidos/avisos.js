@@ -15,6 +15,7 @@ import { noticesAtStation, sameText } from '../avisos-estacion.js';
 import { noticeText, stationNoticeFact } from './estacion.js';
 import { DAY_FACT_FORGET_MS, fireFacts, fireZones, gridFacts, isDayFact, provinceFacts } from './zona.js';
 import { ES } from './idioma.js';
+import { compensationFor, pageUrl } from '../indemnizacion.js';
 
 /** Retraso (min) a partir del cual se avisa, y cada cuánto más se vuelve a avisar si empeora. */
 export const DELAY_MIN = 15;
@@ -169,20 +170,37 @@ function routeOf(v, { t }) {
 }
 
 /**
+ * Lo que devolvería Renfe si el tren llegara así al destino de quien lo sigue (domain/indemnizacion.js), con el enlace
+ * a la página que lo explica (al final: un punto detrás de la dirección se colaría en el enlace); '' si nada.
+ */
+function compensationLine(v, { t, lang }, webUrl) {
+  const c = compensationFor(v);
+  if (!c) return '';
+  const { reached: s, rule: r } = c;
+  const text = s.free
+    ? t('Si llega así a tu destino, {who} da un viaje gratis ({name}, aprox.)', { who: r.who, name: s.free })
+    : r.minimum
+      ? t('Si llega así a tu destino, {who} devuelve al menos el {share} % del billete (mínimo de la UE, aprox.)', { who: r.who, share: s.share })
+      : t('Si llega así a tu destino, {who} devuelve el {share} % del billete (aprox.)', { who: r.who, share: s.share });
+  return webUrl ? `${text}: ${pageUrl(webUrl, lang)}` : `${text}.`;
+}
+
+/**
  * El retraso de un vehículo: un hecho por su escalón (cada DELAY_STEP desde `delayMin`) y, callados (`silent`), los
  * escalones de debajo. Los callados no se avisan, pero cuentan como vistos: si el retraso baja a uno de ellos no es
  * nuevo (se avisa cuando empeora, no cuando mejora; quien empieza a seguir un tren que ya va con 50 min no recibe
  * «va con 20 min» cuando recupera).
  */
-function delayFacts(v, key, delayMin, creditOf, tr = ES) {
+function delayFacts(v, key, delayMin, creditOf, tr = ES, webUrl = null) {
   const { t } = tr;
   const level = Math.floor((v.delay - delayMin) / DELAY_STEP);
   const route = routeOf(v, tr);
   const next = v.next ? ` ${t('Próxima parada: {stop}.', { stop: v.next })}` : '';
+  const refund = compensationLine(v, tr, webUrl);
   const fact = {
     id: `${v.id}|retraso|${level}`,
     kind: 'retraso',
-    text: `${t('{name} va con {n} min de retraso', { name: tr.name(vehicleName(v, key)), n: v.delay })}${route ? ` (${route})` : ''}.${next}`,
+    text: `${t('{name} va con {n} min de retraso', { name: tr.name(vehicleName(v, key)), n: v.delay })}${route ? ` (${route})` : ''}.${next}${refund ? ` ${refund}` : ''}`,
     credit: creditOf(v.source, v.operator) ?? null,
   };
   return [fact, ...Array.from({ length: level }, (_, l) => ({ ...fact, id: `${v.id}|retraso|${l}`, silent: true }))];
@@ -242,11 +260,13 @@ function zoneFact(e, p, creditOf, tr = ES) {
  * Los textos, en el idioma de `tr`: los mismos hechos (con el mismo id) en otro idioma sólo cambian su texto.
  * @param {{ keys: Iterable<string>, provinces?: Iterable<string>, vehicles?: object[], events?: object[], alerts?: object[], now: number,
  *           stationOf?: (code: string) => object|null, creditOf?: (source: string, operator?: string) => string|null,
- *           delayMin?: number, tr?: import('./idioma.js').Translator }} ctx
+ *           delayMin?: number, tr?: import('./idioma.js').Translator, webUrl?: string|null }} ctx
+ *   webUrl: la web, para enlazar la página de lo que devuelve Renfe por un retraso (sin ella, sin enlace)
  * @returns {Map<string, Fact[]>}  clave (o provinceSub) → sus hechos
  */
 export function collectFacts({
   keys, provinces = [], vehicles = [], events = [], alerts = [], now, stationOf = () => null, creditOf = () => null, delayMin = DELAY_MIN, tr = ES,
+  webUrl = null,
 }) {
   const wanted = new Set(keys);
   const out = new Map();
@@ -284,7 +304,7 @@ export function collectFacts({
     for (const v of vehicles) {
       if (!Array.isArray(v.follow) || !(v.delay >= delayMin)) continue;
       for (const key of v.follow) {
-        if (wanted.has(key) && followKind(key) === 'servicio') for (const f of delayFacts(v, key, delayMin, creditOf, tr)) add(key, f);
+        if (wanted.has(key) && followKind(key) === 'servicio') for (const f of delayFacts(v, key, delayMin, creditOf, tr, webUrl)) add(key, f);
       }
     }
     for (const key of wanted) {

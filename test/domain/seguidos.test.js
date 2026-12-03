@@ -11,6 +11,7 @@ import {
 } from '../../server/domain/seguidos/avisos.js';
 import { parseCommand, parseHour, smallTalk } from '../../server/domain/seguidos/ordenes.js';
 import { cutText, sourceText } from '../../server/domain/seguidos/texto.js';
+import { translator } from '../../server/domain/seguidos/idioma.js';
 
 const NOW = Date.parse('2026-11-10T11:00:00Z'); // 12:00 en Madrid
 const AVANT = numberedServiceKey({ operator: 'Renfe', number: '08058' });
@@ -87,7 +88,9 @@ test('hechos: cancelación, retraso desde el umbral (y por escalones), aviso de 
     stationOf: (code) => (code === '10600' ? station : null),
   });
   assert.deepEqual(facts.get(AVANT).map((f) => [f.kind, f.id]), [['cancelado', cancelled.id], ['retraso', 'renfe-ld:08058|retraso|0']]);
-  assert.equal(facts.get(AVANT)[1].text, 'Avant 08058 va con 22 min de retraso (de Valladolid-Campo Grande a Madrid-Chamartín-Clara Campoamor). Próxima parada: Segovia-Guiomar.');
+  // Un Avant con más de 15 min: lo que devolvería Renfe si llega así (sin la web, sin enlace).
+  assert.equal(facts.get(AVANT)[1].text, 'Avant 08058 va con 22 min de retraso (de Valladolid-Campo Grande a Madrid-Chamartín-Clara Campoamor). Próxima parada: Segovia-Guiomar.'
+    + ' Si llega así a tu destino, Renfe devuelve el 50 % del billete (aprox.).');
   assert.equal(facts.get(AVANT)[1].credit, 'Origen de los datos: Renfe Operadora');
   assert.deepEqual(facts.get(C4A).map((f) => f.kind), ['cancelado', 'aviso'], 'en una línea: sus cancelaciones y los avisos; no los retrasos de cada tren');
   assert.equal(facts.get(EMT27), undefined, 'un autobús sin retraso publicado: nada');
@@ -98,6 +101,24 @@ test('hechos: cancelación, retraso desde el umbral (y por escalones), aviso de 
   const worse = collectFacts({ keys: [AVANT], vehicles: [{ ...vehicles[0], delay: 31 }], now: NOW });
   assert.deepEqual(worse.get(AVANT).filter((f) => !f.silent).map((f) => f.id), ['renfe-ld:08058|retraso|1'], `+${DELAY_MIN} min más: otro aviso`);
   assert.deepEqual(worse.get(AVANT).filter((f) => f.silent).map((f) => f.id), ['renfe-ld:08058|retraso|0'], 'el escalón de debajo, callado');
+});
+
+test('retraso: lo que devolvería Renfe si llega así, con el enlace a su página en el idioma del chat; sólo trenes de Renfe y desde su escalón', () => {
+  const avant = vehicles[0];
+  const textOf = (v, more = {}) => collectFacts({ keys: [AVANT], vehicles: [v], now: NOW, webUrl: 'https://radarespana.es', ...more }).get(AVANT)
+    ?.find((f) => !f.silent)?.text;
+  assert.match(textOf(avant), /Próxima parada: Segovia-Guiomar\. Si llega así a tu destino, Renfe devuelve el 50 % del billete \(aprox\.\): https:\/\/radarespana\.es\/indemnizacion-por-retraso$/);
+  assert.match(textOf({ ...avant, delay: 31 }), /Renfe devuelve el 100 % del billete \(aprox\.\): /);
+  assert.match(textOf({ ...avant, service: 'Trencelta', line: 'Trencelta', delay: 62 }), /Renfe devuelve al menos el 25 % del billete \(mínimo de la UE, aprox\.\): /);
+  assert.match(textOf({ ...avant, service: 'Rodalies', line: 'R2', mode: 'cercanias', source: 'renfe-cercanias', delay: 17 }),
+    /Rodalies da un viaje gratis \(Devolució Xpress, aprox\.\): /);
+  // En inglés, en inglés y con su página en inglés.
+  assert.match(textOf(avant, { tr: translator('en') }),
+    /is running 22 min late .* If it reaches your destination like this, Renfe pays back 50% of the fare \(approx\.\): https:\/\/radarespana\.es\/en\/delay-compensation$/);
+  // Sin escalón (un AVE con 22 min), estimado o de otro operador: sólo el retraso.
+  for (const v of [{ ...avant, service: 'AVE', line: 'AVE' }, { ...avant, estimated: true }, { ...avant, operator: 'Iryo', source: 'iryo' }]) {
+    assert.doesNotMatch(textOf(v), /Si llega así/);
+  }
 });
 
 test('nuevos: sólo lo que sale después de la última vez; lo que ya estaba al seguirlo, no; y lo que vuelve tras horas, otra vez', () => {

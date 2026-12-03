@@ -225,6 +225,12 @@ export const EN = {
   'hacia {destination}': 'towards {destination}',
   'Próxima parada: {stop}.': 'Next stop: {stop}.',
   '{name} va con {n} min de retraso': '{name} is running {n} min late',
+  'Si llega así a tu destino, {who} devuelve el {share} % del billete (aprox.)':
+    'If it reaches your destination like this, {who} pays back {share}% of the fare (approx.)',
+  'Si llega así a tu destino, {who} devuelve al menos el {share} % del billete (mínimo de la UE, aprox.)':
+    'If it reaches your destination like this, {who} pays back at least {share}% of the fare (EU minimum, approx.)',
+  'Si llega así a tu destino, {who} da un viaje gratis ({name}, aprox.)':
+    'If it reaches your destination like this, {who} gives you a free trip ({name}, approx.)',
   'desde {when}': 'from {when}',
   'hasta {when}': 'until {when}',
   'Emitido el {when}.': 'Issued {when}.',

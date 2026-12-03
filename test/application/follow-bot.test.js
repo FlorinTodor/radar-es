@@ -211,7 +211,8 @@ test('rondas: avisa una vez de lo nuevo; lo que ya había al seguirlo, no; retra
     + 'Origen de los datos: Renfe Operadora\n\nMás en https://radarespana.es');
   assert.deepEqual(tick(), [], 'una vez');
   world.vehicles[0].delay = 17;
-  assert.match(tick()[0].text, /Avant 08058 va con 17 min de retraso/);
+  // Un Avant con más de 15 min: lo que devolvería Renfe si llega así, con el enlace a su página en la web del bot.
+  assert.match(tick()[0].text, /Avant 08058 va con 17 min de retraso.* Si llega así a tu destino, Renfe devuelve el 50 % del billete \(aprox\.\): https:\/\/radarespana\.es\/indemnizacion-por-retraso\n/);
   world.vehicles[0].delay = 20;
   assert.deepEqual(tick(), [], 'el mismo escalón');
   world.vehicles[0].delay = 33;
