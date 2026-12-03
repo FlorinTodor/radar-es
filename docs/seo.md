@@ -13,7 +13,7 @@ y atraer búsquedas de lo que muestra («trenes en tiempo real», «incidencias 
 | Canonical y `og:url` | todas las páginas | Una sola URL por página, siempre con el dominio en punycode (`xn--radarespaa-19a.es`) |
 | Redirección 301 de `www` | `http-server.js` (usa `PUBLIC_URL`) | `www.radarespaña.es` → `radarespaña.es`, para no tener dos webs iguales |
 | URL limpias | `http-server.js` | `/legal` en vez de `/legal.html`; `.html`, barra final e `/index.html` redirigen con 301 |
-| Páginas de contenido | `public/*.html` | Texto que Google puede leer (la portada es un mapa): qué es, trenes, metro/tranvía/autobús, incidencias |
+| Páginas de contenido | `public/*.html` | Texto que Google puede leer (la portada es un mapa): qué es, trenes, metro/tranvía/autobús, incidencias, indemnización por retraso (`/indemnizacion-por-retraso` y `/en/delay-compensation`, ver [`indemnizaciones.md`](indemnizaciones.md)) |
 | `robots.txt` y `sitemap.xml` | `public/` | Qué rastrear y lista de páginas |
 | `X-Robots-Tag: noindex` | `/api/*` y `/tiles/*` | Los JSON y las teselas no salen en los resultados |
 | Página 404 en HTML | `public/404.html` | Un 404 de verdad (no un 200) con enlaces al resto de la web |
