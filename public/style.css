@@ -424,6 +424,9 @@ body.doc { overflow: auto; display: block; }
 .doc-body .lead { font-size: 16px; color: var(--ink); }
 .doc-body .cta { margin: 28px 0 8px; }
 .doc-body a.btn { display: inline-block; color: #0d0d0d; text-decoration: none; }
+/* Indemnización por retraso (/indemnizacion-por-retraso): las citas de la ley y la lista de trenes en directo. */
+.doc-body blockquote { margin: 10px 0; padding: 4px 0 4px 14px; border-left: 3px solid var(--border); color: var(--ink); }
+.doc-body .comp-list { padding-left: 18px; }
 .doc-foot { max-width: 980px; margin: 0 auto; padding: 16px 16px 40px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.8; color: var(--muted); }
 .doc-foot a { color: var(--ink-2); }
 .doc-foot .credit { margin: 6px 0 0; }

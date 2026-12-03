@@ -180,4 +180,14 @@ export default {
   'viaje gratis ({name})': 'free trip ({name})',
   'al menos el {share} % (mínimo de la UE)': 'at least {share}% (EU minimum)',
   'el {share} % del billete': '{share}% of the fare',
+  // La lista en directo de su página (indemnizacion.js).
+  '{n} tren llegaría a un escalón si llegara así a su destino.': '{n} train would reach a threshold if it reached its destination like this.',
+  '{n} trenes llegarían a un escalón si llegaran así a su destino.': '{n} trains would reach a threshold if they reached their destination like this.',
+  'Actualizado a las {time}.': 'Updated at {time}.',
+  'Ahora mismo ningún tren de Renfe lleva retraso suficiente para llegar a un escalón.':
+    'Right now no Renfe train is late enough to reach a threshold.',
+  '…y {n} más.': '…and {n} more.',
+  'Retrasos publicados por Renfe. Lo que corresponde es aproximado: cuenta el retraso al llegar a la estación de destino de tu billete.':
+    'Delays published by Renfe. What applies is approximate: what counts is the delay on arrival at the destination station on your ticket.',
+  'No se han podido cargar los trenes ahora. Prueba dentro de un rato.': 'The trains could not be loaded right now. Try again in a while.',
 };
