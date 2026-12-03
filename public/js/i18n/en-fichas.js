@@ -163,4 +163,21 @@ export default {
     'Its operator does not publish the route between stops: it follows the shortest road between them (CartoCiudad), so the route is approximate. ',
   'Su operador no publica el recorrido entre paradas: se está calculando por carretera (CartoCiudad) y en unos segundos se dibuja. ':
     'Its operator does not publish the route between stops: it is being worked out by road (CartoCiudad) and will be drawn in a few seconds. ',
+
+  // Lo que devuelve Renfe por un retraso (indemnizacion-texto.js): en la ficha del tren y en su página.
+  Indemnización: 'Compensation',
+  'Si llega así a tu destino, {who} devuelve el {share} % del billete (aprox.)':
+    'If it reaches your destination like this, {who} pays back {share}% of the fare (approx.)',
+  'Si llega así a tu destino, {who} devuelve al menos el {share} % del billete (mínimo de la UE, aprox.)':
+    'If it reaches your destination like this, {who} pays back at least {share}% of the fare (EU minimum, approx.)',
+  'Si llega así a tu destino, {who} da un viaje gratis ({name}, aprox.)':
+    'If it reaches your destination like this, {who} gives you a free trip ({name}, approx.)',
+  'con {n} min o más, el {share} %': 'with {n} min or more, {share}%',
+  'con {n} min o más, al menos el {share} %': 'with {n} min or more, at least {share}%',
+  'Cuenta el retraso al llegar a la estación de destino de tu billete, no el de ahora.':
+    'What counts is the delay on arrival at the destination station on your ticket, not the current one.',
+  'Cómo funciona': 'How it works',
+  'viaje gratis ({name})': 'free trip ({name})',
+  'al menos el {share} % (mínimo de la UE)': 'at least {share}% (EU minimum)',
+  'el {share} % del billete': '{share}% of the fare',
 };
