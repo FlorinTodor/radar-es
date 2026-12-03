@@ -126,9 +126,19 @@ export function makeShare({ query, store, renderer, clock, log, keepMs = keepOf,
      */
     async card(kind, id, lang = 'es', { allow = () => true } = {}) {
       const found = lookup(kind, id, lang);
-      if (!found || !renderer.available()) return null;
-      const { version } = found.card;
-      const key = `${kind}|${id}|${found.card.lang}|${version}`;
+      return found ? this.draw(found.card, { allow }) : null;
+    },
+
+    /**
+     * El dibujo de una tarjeta ya hecha (una ShareCard: la de un enlace o la de otra página, como la puntualidad de un
+     * mes), con el mismo memo, la misma cola y el mismo presupuesto: { png, version }, o null si no hay tarjetas.
+     * @param {import('../../domain/compartir.js').ShareCard|null} card
+     * @param {{ allow?: () => boolean }} [o]
+     */
+    async draw(card, { allow = () => true } = {}) {
+      if (!card || !renderer.available()) return null;
+      const { version } = card;
+      const key = `${card.kind}|${card.id}|${card.lang}|${version}`;
       const hit = cards.get(key);
       if (hit) {
         cards.delete(key); // la más reciente, al final
@@ -143,7 +153,7 @@ export function makeShare({ query, store, renderer, clock, log, keepMs = keepOf,
           throw new ShareBusy();
         }
         queued++;
-        job = renderer.render(found.card)
+        job = renderer.render(card)
           .then((png) => {
             keepCard(key, png);
             countCard('dibujada');
@@ -160,7 +170,7 @@ export function makeShare({ query, store, renderer, clock, log, keepMs = keepOf,
         countCard('servida');
         return { png, version };
       } catch (err) {
-        log.warn(`[compartir] no se pudo dibujar la tarjeta de ${kind} ${id}: ${err.message}`);
+        log.warn(`[compartir] no se pudo dibujar la tarjeta de ${card.kind} ${card.id}: ${err.message}`);
         return null;
       }
     },

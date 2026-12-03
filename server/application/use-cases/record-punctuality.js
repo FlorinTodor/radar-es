@@ -1,7 +1,7 @@
 // Caso de uso: la puntualidad histórica de cada servicio y de cada línea, de cualquier tipo de vehículo cuyo
 // operador publique su retraso (domain/puntualidad.js). Cada minuto toma las lecturas de los vehículos y las
 // cancelaciones del momento; cada cuarto de hora (y al apagar) guarda una copia, y al arrancar la recupera.
-import { createPunctualityBook } from '../../domain/puntualidad.js';
+import { createPunctualityBook, madridDay } from '../../domain/puntualidad.js';
 import { inForce } from '../../domain/model.js';
 import { describeFollow } from '../../domain/seguir.js';
 import { modeNoun } from '../../domain/modos.js';
@@ -53,6 +53,16 @@ export function makeRecordPunctuality({ situation, store, clock, log, book = cre
           + `recorrido y los cuenta por día (${r.lateMinutes} min o más, tarde).`,
       };
     },
+
+    /**
+     * Lo guardado de los días `from` a `to` (números de día), sumado por línea y por servicio, y el primer día que se
+     * guardó algo: para el resumen de un mes (caso de uso monthly-punctuality).
+     */
+    period: (from, to) => book.period(from, to),
+    /** El día de Madrid de ahora (número de día de domain/puntualidad.js). */
+    today: () => madridDay(clock.now()),
+    /** El primer día que se guardó algo (número de día), o null si aún nada. */
+    since: () => book.stats().since || null,
 
     /** Guarda una copia (nunca rechaza: el almacén registra si no puede). */
     save: () => store.save(book.snapshot()),

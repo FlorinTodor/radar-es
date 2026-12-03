@@ -14,7 +14,10 @@ import { followKind, isFollowKey } from '../../../domain/seguir.js';
 import { isDay } from '../../../domain/dia.js';
 import { McpBusy, PROTOCOL_VERSIONS, RPC, idOf, isModernVersion, versionOf } from '../mcp/mcp.js';
 import { parseSharePath, sharePath } from '../../../domain/compartir.js';
+import { isMonth, monthDays, monthPath, parseMonthPath } from '../../../domain/puntualidad-mes.js';
+import { dayIso } from '../../../domain/puntualidad.js';
 import { ShareBusy } from '../../../application/use-cases/share.js';
+import { renderPunctualityPage } from './puntualidad-page.js';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -42,8 +45,11 @@ const MIME = {
  *   share: compartir (caso de uso share): la página de cada enlace (/incidencia/<id>, /estacion/<código>,
  *   /vehiculo/<id>), su tarjeta (/api/tarjeta/…) y lo que necesita el navegador para abrirlo (/api/compartido/…);
  *   sin él, esas direcciones no existen.
+ *   monthly: la puntualidad de cada mes (caso de uso monthly-punctuality): sus páginas (/puntualidad, /puntualidad/AAAA-MM
+ *   y, en inglés, /en/punctuality…), su tarjeta (/api/tarjeta/puntualidad/AAAA-MM.png, con `share`) y sus direcciones en
+ *   /sitemap.xml; sin él, no existen.
  */
-export function createHttpServer({ query, serveTiles, log, publicDir, vendorDirs, sharedFiles = {}, about = {}, now = Date.now, mcp, metrics = NO_METRICS, days, share }) {
+export function createHttpServer({ query, serveTiles, log, publicDir, vendorDirs, sharedFiles = {}, about = {}, now = Date.now, mcp, metrics = NO_METRICS, days, share, monthly }) {
   // Todas las respuestas JSON se calculan, comprimen y firman (ETag) como mucho una vez cada `ttl`,
   // así que pedirlas mil veces cuesta lo mismo que pedirlas una. Sin esto, /api/lines (1 MB)
   // saturaba un núcleo con unas 20 peticiones por segundo. `key` separa las variantes por parámetros.
@@ -226,7 +232,7 @@ export function createHttpServer({ query, serveTiles, log, publicDir, vendorDirs
         const at = shownAt(url.searchParams);
         return sendTrain(req, res, `track:${id}${at ? `@${at}` : ''}`, () => query.track(id, at) ?? null, 'Vehículo sin historial');
       }
-      if (share && url.pathname.startsWith('/api/tarjeta/')) return await sendCard(req, res, url);
+      if ((share || monthly) && url.pathname.startsWith('/api/tarjeta/')) return await sendCard(req, res, url);
       if (share && url.pathname.startsWith('/api/compartido/')) return sendShared(req, res, url);
       if (url.pathname.startsWith('/api/')) return send(res, 404, { error: 'Ruta no encontrada' });
 
@@ -245,6 +251,10 @@ export function createHttpServer({ query, serveTiles, log, publicDir, vendorDirs
       // /legal/ e /index.html redirigen a /legal y a /.
       const clean = cleanPagePath(url.pathname);
       if (clean !== url.pathname) return redirect(res, `${clean}${url.search}`);
+      // La puntualidad de cada mes: páginas escritas en el servidor, con sus cifras.
+      const monthPage = monthly ? parseMonthPath(url.pathname) : null;
+      if (monthPage) return await sendMonthPage(req, res, monthPage);
+      if (monthly && url.pathname === '/sitemap.xml') return await sendSitemap(req, res);
       const isPage = !extname(url.pathname);
       // /404 no es una página propia: sirve la de error con su estado 404.
       const file = url.pathname === '/' ? 'index.html' : isPage && url.pathname !== '/404' ? `${url.pathname}.html` : url.pathname;
@@ -479,7 +489,13 @@ export function createHttpServer({ query, serveTiles, log, publicDir, vendorDirs
     let result;
     try {
       const mine = routeClientBudget('/api/tarjeta', CARD_CLIENT_BUDGET, clientAddress(req));
-      result = await share.card(m[1], id, lang, { allow: () => bothBudgets(mine, cardBudget).take() });
+      const allow = () => bothBudgets(mine, cardBudget).take();
+      if (m[1] === 'puntualidad') {
+        // La de un mes: su resumen (el del mes en curso se rehace cada poco; el de uno acabado está guardado).
+        result = share && monthly && isMonth(id) ? await share.draw(await monthly.card(id, lang), { allow }) : null;
+      } else {
+        result = share ? await share.card(m[1], id, lang, { allow }) : null;
+      }
     } catch (err) {
       if (!(err instanceof ShareBusy)) throw err;
       res.setHeader('Retry-After', '3');
@@ -498,6 +514,75 @@ export function createHttpServer({ query, serveTiles, log, publicDir, vendorDirs
     }
     res.writeHead(200, { ...headers, 'Content-Length': result.png.byteLength });
     res.end(req.method === 'HEAD' ? undefined : Buffer.from(result.png.buffer, result.png.byteOffset, result.png.byteLength));
+  }
+
+  // ---------- Puntualidad de cada mes ----------
+  // Cada página se escribe una vez cada MONTH_PAGE_TTL_MS por idioma y mes (y cuando cambian los meses que enlaza).
+  const monthPages = new Map(); // clave → { at, body, etag, status, cache }
+
+  /** /puntualidad[/AAAA-MM] y /en/punctuality[/AAAA-MM]. Un mes sin resumen, 404 (la página de error). */
+  async function sendMonthPage(req, res, { lang, month }) {
+    const months = monthly.months();
+    const current = monthly.currentMonth();
+    const general = month === null;
+    const shown = general ? months.at(-1) ?? current : month;
+    if (!general && !months.includes(month)) return await sendNotFoundPage(res, join(publicDir, '404.html'));
+    const key = `${lang}|${general ? '' : shown}|${months.join(',')}|${share?.cardsAvailable() ? 1 : 0}`;
+    let page = monthPages.get(key);
+    if (!page || now() - page.at >= MONTH_PAGE_TTL_MS) {
+      const summary = await monthly.summary(shown);
+      const card = share?.cardsAvailable() ? await monthly.card(shown, lang) : null;
+      const html = renderPunctualityPage({
+        summary, month: shown, months, lang, origin: originOf(req), general, current: shown === current,
+        card: card ? `/api/tarjeta/puntualidad/${shown}.png?v=${card.version}${lang === 'en' ? '&lang=en' : ''}` : null,
+      });
+      const body = Buffer.from(html);
+      page = {
+        at: now(), body, etag: `"${createHash('sha1').update(body).digest('base64url').slice(0, 20)}"`,
+        // El mes en curso (y la general, que lo enseña) cambia cada día; uno acabado, sólo si se añade otro mes.
+        cache: general || shown === current ? MONTH_PAGE_CURRENT_CACHE : MONTH_PAGE_CLOSED_CACHE,
+      };
+      monthPages.delete(key);
+      monthPages.set(key, page);
+      for (const [k, p] of monthPages) if (now() - p.at >= MONTH_PAGE_TTL_MS || monthPages.size > MONTH_PAGES_MAX) monthPages.delete(k);
+    }
+    const headers = { 'Content-Type': MIME['.html'], 'Cache-Control': page.cache, ETag: page.etag };
+    if (req.headers['if-none-match'] === page.etag) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+    res.writeHead(200, { ...headers, 'Content-Length': page.body.length });
+    res.end(req.method === 'HEAD' ? undefined : page.body);
+  }
+
+  /**
+   * /sitemap.xml: el de las páginas estáticas (public/sitemap.xml) más las de la puntualidad: la general y cada mes con
+   * resumen, en los dos idiomas.
+   */
+  async function sendSitemap(req, res) {
+    const xml = await readFile(join(publicDir, 'sitemap.xml'), 'utf8');
+    const origin = originOf(req);
+    const today = monthly.today();
+    const current = monthly.currentMonth();
+    const url = (path, lastmod, changefreq, priority) => `  <url><loc>${escapeHtml(`${origin}${path}`)}</loc><lastmod>${lastmod}</lastmod><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
+    const extra = [];
+    for (const lang of ['es', 'en']) {
+      extra.push(url(monthPath(lang), today, 'daily', lang === 'es' ? '0.7' : '0.5'));
+      for (const m of monthly.months()) {
+        // Uno acabado se cierra en la madrugada del día 1 del siguiente.
+        const lastmod = m === current ? today : dayIso(monthDays(m).to + 1);
+        extra.push(url(monthPath(lang, m), lastmod, m === current ? 'daily' : 'yearly', lang === 'es' ? '0.6' : '0.4'));
+      }
+    }
+    const body = Buffer.from(xml.replace('</urlset>', () => `${extra.join('\n')}\n</urlset>`));
+    const etag = `"${createHash('sha1').update(body).digest('base64url').slice(0, 20)}"`;
+    const headers = { 'Content-Type': MIME['.xml'], 'Cache-Control': REVALIDATE, ETag: etag };
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+    res.writeHead(200, { ...headers, 'Content-Length': body.length });
+    res.end(req.method === 'HEAD' ? undefined : body);
   }
 
   /**
@@ -632,8 +717,13 @@ const CARD_CLIENT_BUDGET = { perSecond: 0.5, burst: 6 };
 // La de una versión no cambia nunca (otra versión es otra dirección); la pedida sin versión o con una vieja, poco.
 const CARD_CACHE = 'public, max-age=86400, s-maxage=604800, immutable';
 const CARD_CACHE_CHANGED = 'public, max-age=60, s-maxage=60';
-const CARD_RE = /^\/api\/tarjeta\/(incidencia|estacion|vehiculo)\/([^/]+)\.png$/;
+const CARD_RE = /^\/api\/tarjeta\/(incidencia|estacion|vehiculo|puntualidad)\/([^/]+)\.png$/;
 const langOf = (url) => (url.searchParams.get('lang') === 'en' ? 'en' : 'es');
+// Las páginas de la puntualidad de cada mes: lo que guardan el memo, el navegador y Cloudflare.
+const MONTH_PAGE_TTL_MS = 10 * 60_000;
+const MONTH_PAGES_MAX = 50;
+const MONTH_PAGE_CURRENT_CACHE = 'public, max-age=300, s-maxage=900';
+const MONTH_PAGE_CLOSED_CACHE = 'public, max-age=3600, s-maxage=86400';
 
 /**
  * La cabecera de la página del mapa para el enlace de algo: su título, su descripción, su tarjeta y la dirección del
@@ -1045,12 +1135,17 @@ async function serveFile(req, res, root, pathname, cacheControl, notFoundPage = 
     sendStream(res, file);
   } catch {
     if (!notFoundPage) return send(res, 404, { error: 'No encontrado' });
-    try {
-      const info = await stat(notFoundPage);
-      res.writeHead(404, { 'Content-Type': MIME['.html'], 'Content-Length': info.size, 'Cache-Control': 'no-cache' });
-      sendStream(res, notFoundPage);
-    } catch {
-      send(res, 404, { error: 'No encontrado' });
-    }
+    await sendNotFoundPage(res, notFoundPage);
+  }
+}
+
+/** La página de error (404.html) con su estado 404. */
+async function sendNotFoundPage(res, notFoundPage) {
+  try {
+    const info = await stat(notFoundPage);
+    res.writeHead(404, { 'Content-Type': MIME['.html'], 'Content-Length': info.size, 'Cache-Control': 'no-cache' });
+    sendStream(res, notFoundPage);
+  } catch {
+    send(res, 404, { error: 'No encontrado' });
   }
 }

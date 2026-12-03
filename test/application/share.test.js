@@ -162,3 +162,17 @@ test('el enlace de una incidencia que su fuente ha vuelto a publicar con otro id
   assert.equal(found.movedTo, 'dgt:2');
   assert.equal(found.card.path, '/incidencia/dgt:2');
 });
+
+test('draw: una tarjeta ya hecha (la de un mes) va por el mismo memo, la misma cola y el mismo presupuesto', async () => {
+  const { share, state } = setup();
+  const card = { kind: 'puntualidad', id: '2026-11', lang: 'es', version: 'abc1234', title: 'Noviembre de 2026' };
+  const [a, b] = await Promise.all([share.draw(card), share.draw(card)]);
+  assert.equal(state.renders, 1);
+  assert.equal(a.version, 'abc1234');
+  assert.equal(a.png, b.png);
+  assert.equal((await share.draw(card, { allow: () => false })).png, a.png); // ya dibujada: no gasta
+  await assert.rejects(share.draw({ ...card, version: 'otra000' }, { allow: () => false }), ShareBusy);
+  assert.equal(await share.draw(null), null);
+  const none = setup({ available: false });
+  assert.equal(await none.share.draw(card), null);
+});
