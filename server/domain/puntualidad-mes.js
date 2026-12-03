@@ -199,7 +199,7 @@ export function monthSummary(period, { month, from, to, sources, modes = new Set
 
 // ---------- La tarjeta para compartir ----------
 // La de cada mes (/api/tarjeta/puntualidad/AAAA-MM.png), con la misma forma que las de domain/compartir.js (ShareCard),
-// que dibuja el mismo adaptador: qué parte del tiempo iban con retraso la alta velocidad, Cercanías y los Regionales.
+// que dibuja el mismo adaptador: qué parte del tiempo iba con retraso cada tipo de tren.
 
 const CARD_COLOR = '#6ea8fe';
 const CARD_EN = {
@@ -207,7 +207,8 @@ const CARD_EN = {
   'Del {from} al {to}, según el tiempo real de Renfe': '{from} to {to}, from Renfe live data',
   'El {day}, según el tiempo real de Renfe': '{day}, from Renfe live data',
   'mes en curso': 'month in progress',
-  '{mode}: {pct} de las lecturas con {late} min o más': '{mode}: {pct} of readings {late} min or more late',
+  'Parte del tiempo con {late} min o más de retraso:': 'Share of the time {late} min or more late:',
+  '{mode}: {pct}': '{mode}: {pct}',
   'aprox.': 'approx.',
   'Alta velocidad': 'High speed',
   'Larga distancia': 'Long distance',
@@ -217,7 +218,7 @@ const CARD_EN = {
   'Puntualidad de los trenes en {month}': 'Train punctuality in {month}',
 };
 const say = (lang, text, vars = {}) => (lang === 'en' ? CARD_EN[text] ?? text : text).replace(/\{(\w+)\}/g, (all, k) => (k in vars ? String(vars[k]) : all));
-const CARD_MODES = [['av', 'Alta velocidad'], ['cercanias', 'Cercanías y Rodalies'], ['md', 'Media distancia'], ['ld', 'Larga distancia']];
+const CARD_MODES = [['av', 'Alta velocidad'], ['ld', 'Larga distancia'], ['md', 'Media distancia'], ['cercanias', 'Cercanías y Rodalies']];
 // Los espacios que no se parten del formato de números («45,5 %») como espacios normales: la tarjeta parte las líneas ella.
 const plain = (s) => s.replace(/[  ]/g, ' ');
 const clipText = (text, max) => (text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`);
@@ -240,13 +241,15 @@ export function monthShare(summary, { lang = 'es', current = false } = {}) {
     ? say(l, 'El {day}, según el tiempo real de Renfe', { day: to })
     : say(l, 'Del {from} al {to}, según el tiempo real de Renfe', { from: Number(summary.from.slice(8)), to });
   if (current) description += ` (${say(l, 'mes en curso')})`;
-  const details = [];
+  // Una línea corta por tipo, debajo de lo que se cuenta: la parte de las lecturas (una por tren y minuto) con retraso.
+  const rows = [];
   for (const [mode, label] of CARD_MODES) {
     const m = summary.byMode.find((x) => x.mode === mode);
-    if (!m?.samples || m.lateShare === null || details.length >= 3) continue;
+    if (!m?.samples || m.lateShare === null) continue;
     const approx = mode === 'cercanias' && summary.approxUntil ? ` (${say(l, 'aprox.')})` : '';
-    details.push(plain(say(l, '{mode}: {pct} de las lecturas con {late} min o más', { mode: say(l, label), pct: pct.format(m.lateShare), late: summary.lateMinutes })) + approx);
+    rows.push(plain(say(l, '{mode}: {pct}', { mode: say(l, label), pct: pct.format(m.lateShare) })) + approx);
   }
+  const details = rows.length ? [say(l, 'Parte del tiempo con {late} min o más de retraso:', { late: summary.lateMinutes }), ...rows] : [];
   const title = monthName[0].toUpperCase() + monthName.slice(1);
   const card = {
     kind: 'puntualidad',

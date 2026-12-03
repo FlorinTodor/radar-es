@@ -240,10 +240,11 @@ test('monthShare: la tarjeta del mes con lo de cada tipo, «aprox.» en Cercaní
   assert.equal(card.id, '2026-11');
   assert.equal(card.title, 'Noviembre de 2026');
   assert.equal(card.description, 'Del 10 al 30 de noviembre, según el tiempo real de Renfe');
-  assert.equal(card.details.length, Math.min(3, summary().byMode.length)); // uno por tipo, como mucho 3
-  assert.match(card.details[0], /^Alta velocidad: \d+,\d % de las lecturas con 5 min o más$/);
-  assert.match(card.details[1], /^Cercanías y Rodalies: .* \(aprox\.\)$/);
-  assert.ok(card.details.every((d) => !/[  ]/.test(d)), 'sin espacios que no se parten');
+  assert.equal(card.details[0], 'Parte del tiempo con 5 min o más de retraso:');
+  assert.equal(card.details.length, 1 + summary().byMode.length); // y una por tipo
+  assert.match(card.details[1], /^Alta velocidad: \d+,\d %$/);
+  assert.match(card.details.at(-1), /^Cercanías y Rodalies: \d+,\d % \(aprox\.\)$/);
+  assert.ok(card.details.every((d) => !/[\u00a0\u202f]/.test(d)), 'sin espacios que no se parten');
   assert.equal(card.credit, 'Origen de los datos: Renfe Operadora');
   assert.equal(card.path, '/puntualidad/2026-11');
   assert.equal(card.point, null);

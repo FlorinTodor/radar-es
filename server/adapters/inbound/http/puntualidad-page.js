@@ -23,6 +23,8 @@ export const EN = {
   Puntualidad: 'Punctuality',
   'Del {from} al {to}, según lo que publica Renfe en su tiempo real: qué parte del tiempo iba con retraso cada línea, cuántas veces llegó tarde cada tren de larga y media distancia y qué se canceló.':
     'From {from} to {to}, according to what Renfe publishes in its live data: how much of the time each line was running late, how often each long and medium distance train arrived late and what was cancelled.',
+  'El {day}, según lo que publica Renfe en su tiempo real: qué parte del tiempo iba con retraso cada línea, cuántas veces llegó tarde cada tren de larga y media distancia y qué se canceló.':
+    'On {day}, according to what Renfe publishes in its live data: how much of the time each line was running late, how often each long and medium distance train arrived late and what was cancelled.',
   'El mes está en curso: cuenta hasta ayer y se actualiza cada día.': 'The month is still running: it counts up to yesterday and is updated every day.',
   'El radar guarda la puntualidad desde el {day}.': 'The radar has been recording punctuality since {day}.',
   'Hasta el {day}, las cifras de Cercanías y Rodalies son aproximadas, algo más altas que las reales: contaban también los minutos de los trenes ya parados en su estación de destino, en los que Renfe sigue sumando retraso. Desde entonces no cuentan.':
@@ -50,7 +52,7 @@ export const EN = {
   'Cercanías y Rodalies': 'Cercanías and Rodalies',
   'Las líneas con más retraso': 'The lines with the most delay',
   'Las líneas con menos retraso': 'The lines with the least delay',
-  'Líneas con al menos {n} lecturas de retraso en el mes.': 'Lines with at least {n} delay readings in the month.',
+  'Líneas con al menos {n} lecturas en el mes.': 'Lines with at least {n} readings in the month.',
   'Por núcleo': 'By network',
   Línea: 'Line',
   Núcleo: 'Network',
@@ -64,7 +66,7 @@ export const EN = {
   '1 viaje cancelado o con paradas suprimidas': '1 trip cancelled or with skipped stops',
   '{n} de {total} ({pct})': '{n} of {total} ({pct})',
   '{n} min': '{n} min',
-  aprox: 'approx.',
+  'aprox.': 'approx.',
   'Alta velocidad': 'High speed',
   'Larga distancia': 'Long distance',
   'Media distancia': 'Medium distance',
@@ -154,14 +156,17 @@ export function renderPunctualityPage({ summary, month, months, lang = 'es', ori
   const description = t('Qué parte de los AVE, Alvia, Regionales, Cercanías y Rodalies iban con retraso en {month}, línea a línea y tren a tren, según el tiempo real de Renfe.', { month: monthName });
   const late = summary?.lateMinutes ?? 5;
   const approxDay = summary?.approxUntil ? f.fullDay(summary.approxUntil) : null;
-  const aprox = approxDay ? ` <span class="muted">(${t('aprox')})</span>` : '';
+  const aprox = approxDay ? ` <span class="muted">(${t('aprox.')})</span>` : '';
   const hasData = Boolean(summary && (summary.totals.samples || summary.totals.cancelled));
 
   const sections = [];
   // Entradilla: qué días y de dónde.
   const lead = [];
   if (summary) {
-    lead.push(t('Del {from} al {to}, según lo que publica Renfe en su tiempo real: qué parte del tiempo iba con retraso cada línea, cuántas veces llegó tarde cada tren de larga y media distancia y qué se canceló.', { from: f.day(summary.from), to: f.day(summary.to) }));
+    // «Del 10 al 30 de noviembre»: el mes sólo al final (un resumen es siempre de un solo mes).
+    lead.push(summary.from === summary.to
+      ? t('El {day}, según lo que publica Renfe en su tiempo real: qué parte del tiempo iba con retraso cada línea, cuántas veces llegó tarde cada tren de larga y media distancia y qué se canceló.', { day: f.day(summary.to) })
+      : t('Del {from} al {to}, según lo que publica Renfe en su tiempo real: qué parte del tiempo iba con retraso cada línea, cuántas veces llegó tarde cada tren de larga y media distancia y qué se canceló.', { from: Number(summary.from.slice(8)), to: f.day(summary.to) }));
   }
   if (current) lead.push(t('El mes está en curso: cuenta hasta ayer y se actualiza cada día.'));
   if (summary && !summary.complete && summary.from.slice(0, 7) === month && !summary.from.endsWith('-01')) {
@@ -204,7 +209,7 @@ export function renderPunctualityPage({ summary, month, months, lang = 'es', ori
       let html = `<h2 id="cercanias">${esc(t('Cercanías y Rodalies'))}</h2>${approxNote}`;
       if (summary.lines.worst.length) html += `<h3>${esc(t('Las líneas con más retraso'))}</h3>${table(heads(true), lineRows(summary.lines.worst, true))}`;
       if (summary.lines.best.length) html += `<h3>${esc(t('Las líneas con menos retraso'))}</h3>${table(heads(true), lineRows(summary.lines.best, true))}`;
-      if (summary.lines.ranked) html += `<p class="muted">${esc(t('Líneas con al menos {n} lecturas de retraso en el mes.', { n: f.num(summary.minLineSamples) }))}</p>`;
+      if (summary.lines.ranked) html += `<p class="muted">${esc(t('Líneas con al menos {n} lecturas en el mes.', { n: f.num(summary.minLineSamples) }))}</p>`;
       html += `<h3 id="nucleos">${esc(t('Por núcleo'))}</h3>`;
       for (const n of summary.nucleos) {
         html += `<h4>${esc(n.scope)} · ${esc(t('{pct} de las lecturas con {late} min o más de retraso', { pct: f.pct(n.lateShare), late }))}</h4>${table(heads(false), lineRows(n.lines, false))}`;
