@@ -10,7 +10,8 @@
 //   para el radar es lo mismo) y su último retraso cuenta como el de su llegada. Si vuelve a verse antes
 //   de RUN_GAP_MS, era un hueco en los datos y sigue el mismo recorrido; después, es otro recorrido.
 //   El día de un recorrido es el de su primera lectura: un tren que sale a las 23:30 y llega pasada la
-//   medianoche cuenta en el día en que salió.
+//   medianoche cuenta en el día en que salió. Parado en la estación de su destino (atDestination), ya ha llegado:
+//   cuenta su primera lectura allí y las siguientes no, porque Renfe sigue sumando retraso a los que esperan.
 // - De cada línea (clave l-…), por día: cuántas lecturas con dato de retraso hubo y cuántas con LATE_MIN
 //   minutos o más, cuántos vehículos distintos se vieron, cuántos servicios acabaron y cuántos tarde, el
 //   máximo y cuántas cancelaciones. Así hay puntualidad también para los autobuses y metros que no tienen
@@ -87,7 +88,9 @@ function hash32(text) {
  * (comprobado el 3-12-2026 con los Cercanías: un tren llegó a Aranjuez con unos 30 min y dejó de verse con 33). Las
  * lecturas de un vehículo parado en su destino no son lecturas de su línea, ni cambian su retraso de llegada.
  */
-export const atDestination = (v) => v?.stopped === true && typeof v.current === 'string' && v.current !== '' && v.current === v.destination;
+export const atDestination = (v) => v?.stopped === true && inDestination(v);
+/** ¿Su estación (en la que está o la última que ha dejado) es la de su destino? */
+const inDestination = (v) => typeof v?.current === 'string' && v.current !== '' && v.current === v.destination;
 
 /** Retraso en minutos enteros, si el operador lo publica (las posiciones estimadas sólo por horario no lo traen). */
 const delayOf = (v) => (Number.isFinite(v?.delay) ? Math.round(v.delay) : null);
@@ -519,15 +522,19 @@ export function createPunctualityBook({ keep = KEEP_DAYS, maxServices = MAX_SERV
           run = { day: today, lastSeen: now, line: lineKey, ended: false, outcome: 0, moved: false, arrived: false };
           runs.set(serviceKey, run);
         }
-        const atEnd = atDestination(v);
         // Ya había llegado a su destino y sigue ahí: no cuenta (ver atDestination). La primera lectura en su destino sí:
         // es su retraso al llegar. Una línea circular sale de su destino: ahí no ha llegado hasta que se ha movido.
+        // Con su recorrido, basta con que su estación sea la de destino, parado o no: el feed de Cercanías alterna
+        // «parado en» y «en camino desde» la última estación mientras espera en ella.
         let waiting;
         if (run) {
-          waiting = atEnd && run.arrived === true;
-          if (!atEnd) run.moved = true;
-          else if (run.moved) run.arrived = true;
-        } else waiting = atEnd && v.origin !== v.destination; // sin servicio no se sabe si se ha movido: sólo las no circulares
+          const there = inDestination(v);
+          waiting = there && run.arrived === true;
+          if (!there) {
+            run.moved = true;
+            run.arrived = false;
+          } else if (run.moved) run.arrived = true;
+        } else waiting = atDestination(v) && v.origin !== v.destination; // sin servicio no se sabe si se ha movido: sólo las no circulares
         if (lineKey && !waiting) {
           const li = lineIdx(lineKey, v, 2);
           const o = li < 0 ? -1 : lines.slot(li, today);

@@ -11,7 +11,8 @@
 //   medida que manda en las clasificaciones de líneas, porque tiene todas las líneas y no depende de cuándo deja de
 //   verse un tren. Y sus cancelaciones, que publica su operador.
 // - De un tren (un servicio que se repite cada día, con su número), cuántos de los días en que circuló llegó con
-//   LATE_MIN minutos o más, según su último retraso antes de dejar de verse, y la media de esos retrasos.
+//   LATE_MIN minutos o más, según su último retraso antes de dejar de verse, y su retraso medio al llegar en todos
+//   esos días (un adelanto cuenta como 0).
 // Una línea o un tren con pocos datos no entra en las clasificaciones (MIN_*): un porcentaje de 3 lecturas no dice nada.
 
 import { dayIso, isoDay, LATE_MIN } from './puntualidad.js';
@@ -19,12 +20,14 @@ import { describeFollow, parseFollowKey, shortHash } from './seguir.js';
 import { modeNoun } from './modos.js';
 
 export const SUMMARY_VERSION = 1;
-/** Lecturas con retraso en el mes para que una línea entre en las clasificaciones de líneas. */
+/** Lecturas con dato de retraso en el mes para que una línea entre en las clasificaciones de líneas. */
 export const MIN_LINE_SAMPLES = 3_000;
 /** Días que circuló un tren en el mes para entrar en las clasificaciones de trenes. */
 export const MIN_TRAIN_DAYS = 10;
 /** Cuántos se enseñan en cada clasificación. */
 export const TOP = 10;
+/** Con menos recorridos acabados que esto, el porcentaje de llegadas tarde de un tipo de tren no se enseña. */
+export const MIN_FINISHED_SHOWN = 30;
 /** Los tipos de vehículo de larga y media distancia: sus «líneas» son productos (AVE, Alvia, Regional…). */
 const DISTANCE_MODES = new Set(['av', 'ld', 'md']);
 
@@ -142,9 +145,9 @@ function totals(rows) {
  * El resumen de un mes, listo para guardarlo (JSON) y para la página.
  * @param {{ lines: object[], services: object[], since: number|null }} period  lo de book.period(desde, hasta)
  * @param {{ month: string, from: number, to: number, sources: Set<string>, modes?: Set<string>, credits?: string[],
- *           excluded?: { source: string, name: string, reason: string }[] }} o
+ *           excluded?: { source: string, name: string }[] }} o
  *   from y to: los días que se han sumado (números de día); sources: las fuentes que entran; credits: sus atribuciones;
- *   excluded: las fuentes con retraso que no entran y por qué (para decirlo en la página).
+ *   excluded: las fuentes con retraso que no entran (para nombrarlas en la página).
  */
 export function monthSummary(period, { month, from, to, sources, modes = new Set(['av', 'ld', 'md', 'cercanias']), credits = [], excluded = [] }) {
   const inScope = (x) => sources.has(x.source) && modes.has(x.mode);
@@ -216,11 +219,24 @@ const CARD_EN = {
   'Cercanías y Rodalies': 'Cercanías and Rodalies',
   'Tarjeta de Radar España: {title}': 'Radar España card: {title}',
   'Puntualidad de los trenes en {month}': 'Train punctuality in {month}',
+  'Cálculo de Radar España: no es la puntualidad oficial': 'Calculated by Radar España: not the official punctuality',
 };
 const say = (lang, text, vars = {}) => (lang === 'en' ? CARD_EN[text] ?? text : text).replace(/\{(\w+)\}/g, (all, k) => (k in vars ? String(vars[k]) : all));
 const CARD_MODES = [['av', 'Alta velocidad'], ['ld', 'Larga distancia'], ['md', 'Media distancia'], ['cercanias', 'Cercanías y Rodalies']];
 // Los espacios que no se parten del formato de números («45,5 %») como espacios normales: la tarjeta parte las líneas ella.
 const plain = (s) => s.replace(/[  ]/g, ' ');
+/**
+ * La atribución de la tarjeta: la de cada fuente sin lo que no toca a la puntualidad (su trazado, sus horarios), que no
+ * cabe en el pie. «Origen de los datos: Renfe Operadora (CC BY 4.0; …) · trazado: …» de dos fuentes de Renfe →
+ * «Origen de los datos: Renfe Operadora (CC BY 4.0; datos modificados)». La página da las atribuciones enteras.
+ */
+export function cardCredit(credits) {
+  const list = (credits ?? []).filter((c) => typeof c === 'string' && c.trim());
+  if (!list.length) return 'Origen de los datos: Renfe Operadora';
+  const bases = [...new Set(list.map((c) => c.split(/ \(| · /)[0].trim()))];
+  const licence = list.every((c) => c.includes('CC BY 4.0')) ? ' (CC BY 4.0; datos modificados)' : '';
+  return bases.map((b) => b + licence).join(' · ');
+}
 const clipText = (text, max) => (text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`);
 
 /**
@@ -262,13 +278,14 @@ export function monthShare(summary, { lang = 'es', current = false } = {}) {
     point: null,
     route: null,
     approx: false,
-    status: null,
-    credit: clipText((summary.credits ?? []).join(' · ') || 'Origen de los datos: Renfe Operadora', 300),
+    // Lo que no es, en la línea de estado (gris): las cifras son un cálculo propio con datos de Renfe.
+    status: { text: say(l, 'Cálculo de Radar España: no es la puntualidad oficial'), active: false },
+    credit: clipText(cardCredit(summary.credits), 300),
     lang: l,
     path: monthPath(l, summary.month),
   };
-  card.summary = clipText([card.description, ...details].join(' · '), 300);
+  card.summary = clipText([card.description, ...details, card.status.text].join(' · '), 300);
   card.alt = clipText(say(l, 'Tarjeta de Radar España: {title}', { title: say(l, 'Puntualidad de los trenes en {month}', { month: monthName }) }), 200);
-  card.version = shortHash(JSON.stringify([card.kicker, card.title, card.description, card.details, card.color, card.credit, card.lang]));
+  card.version = shortHash(JSON.stringify([card.kicker, card.title, card.description, card.details, card.status, card.color, card.credit, card.lang]));
   return card;
 }

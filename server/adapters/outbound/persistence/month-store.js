@@ -31,13 +31,16 @@ export function createMonthStore({ dir, log }) {
       }
     },
 
+    /** @returns {Promise<boolean>} si se ha guardado */
     async save(summary) {
-      if (!MONTH.test(summary?.month ?? '')) return;
+      if (!MONTH.test(summary?.month ?? '')) return false;
       try {
         await mkdir(dir, { recursive: true });
         await writeFileAtomic(fileOf(summary.month), JSON.stringify(summary));
+        return true;
       } catch (err) {
         log.warn(`[puntualidad] no se pudo guardar el resumen de ${summary.month}: ${err.message}`);
+        return false;
       }
     },
 

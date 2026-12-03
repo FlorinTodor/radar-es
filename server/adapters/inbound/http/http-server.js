@@ -492,7 +492,8 @@ export function createHttpServer({ query, serveTiles, log, publicDir, vendorDirs
       const allow = () => bothBudgets(mine, cardBudget).take();
       if (m[1] === 'puntualidad') {
         // La de un mes: su resumen (el del mes en curso se rehace cada poco; el de uno acabado está guardado).
-        result = share && monthly && isMonth(id) ? await share.draw(await monthly.card(id, lang), { allow }) : null;
+        // Sólo los meses que tienen página: así no se calcula un mes que no se enseña.
+        result = share && monthly && isMonth(id) && monthly.months().includes(id) ? await share.draw(await monthly.card(id, lang), { allow }) : null;
       } else {
         result = share ? await share.card(m[1], id, lang, { allow }) : null;
       }
@@ -517,8 +518,9 @@ export function createHttpServer({ query, serveTiles, log, publicDir, vendorDirs
   }
 
   // ---------- Puntualidad de cada mes ----------
-  // Cada página se escribe una vez cada MONTH_PAGE_TTL_MS por idioma y mes (y cuando cambian los meses que enlaza).
-  const monthPages = new Map(); // clave → { at, body, etag, status, cache }
+  // Cada página se escribe una vez cada MONTH_PAGE_TTL_MS por idioma y mes, y cuando cambia lo que enseña: los meses que
+  // enlaza, el día (el mes en curso suma el que acaba de terminar) o si el mes ya se ha guardado.
+  const monthPages = new Map(); // clave → { at, body, etag, cache } o { at, missing: true }
 
   /** /puntualidad[/AAAA-MM] y /en/punctuality[/AAAA-MM]. Un mes sin resumen, 404 (la página de error). */
   async function sendMonthPage(req, res, { lang, month }) {
@@ -527,25 +529,33 @@ export function createHttpServer({ query, serveTiles, log, publicDir, vendorDirs
     const general = month === null;
     const shown = general ? months.at(-1) ?? current : month;
     if (!general && !months.includes(month)) return await sendNotFoundPage(res, join(publicDir, '404.html'));
-    const key = `${lang}|${general ? '' : shown}|${months.join(',')}|${share?.cardsAvailable() ? 1 : 0}`;
+    const origin = originOf(req);
+    const final = monthly.isFinal(shown);
+    const cards = share?.cardsAvailable() ?? false;
+    const key = [lang, general ? '' : shown, months.join(','), cards ? 1 : 0, origin, monthly.today(), final ? 1 : 0].join('|');
     let page = monthPages.get(key);
     if (!page || now() - page.at >= MONTH_PAGE_TTL_MS) {
       const summary = await monthly.summary(shown);
-      const card = share?.cardsAvailable() ? await monthly.card(shown, lang) : null;
-      const html = renderPunctualityPage({
-        summary, month: shown, months, lang, origin: originOf(req), general, current: shown === current,
-        card: card ? `/api/tarjeta/puntualidad/${shown}.png?v=${card.version}${lang === 'en' ? '&lang=en' : ''}` : null,
-      });
-      const body = Buffer.from(html);
-      page = {
-        at: now(), body, etag: `"${createHash('sha1').update(body).digest('base64url').slice(0, 20)}"`,
-        // El mes en curso (y la general, que lo enseña) cambia cada día; uno acabado, sólo si se añade otro mes.
-        cache: general || shown === current ? MONTH_PAGE_CURRENT_CACHE : MONTH_PAGE_CLOSED_CACHE,
-      };
+      if (!summary && !general) {
+        page = { at: now(), missing: true };
+      } else {
+        const card = cards && summary ? await monthly.card(shown, lang) : null;
+        const html = renderPunctualityPage({
+          summary, month: shown, months, lang, origin, general, current: shown === current,
+          card: card ? `/api/tarjeta/puntualidad/${shown}.png?v=${card.version}${lang === 'en' ? '&lang=en' : ''}` : null,
+        });
+        const body = Buffer.from(html);
+        page = {
+          at: now(), body, etag: `"${createHash('sha1').update(body).digest('base64url').slice(0, 20)}"`,
+          // Sólo un mes ya guardado no cambia (la general enseña el último, que cambia cada día).
+          cache: !general && final ? MONTH_PAGE_CLOSED_CACHE : MONTH_PAGE_CURRENT_CACHE,
+        };
+      }
       monthPages.delete(key);
       monthPages.set(key, page);
       for (const [k, p] of monthPages) if (now() - p.at >= MONTH_PAGE_TTL_MS || monthPages.size > MONTH_PAGES_MAX) monthPages.delete(k);
     }
+    if (page.missing) return await sendNotFoundPage(res, join(publicDir, '404.html'));
     const headers = { 'Content-Type': MIME['.html'], 'Cache-Control': page.cache, ETag: page.etag };
     if (req.headers['if-none-match'] === page.etag) {
       res.writeHead(304, headers);

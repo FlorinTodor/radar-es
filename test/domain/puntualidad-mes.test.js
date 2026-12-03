@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { deserialize, serialize } from 'node:v8';
 import { RUN_END_MS, atDestination, createPunctualityBook, isoDay, madridDay } from '../../server/domain/puntualidad.js';
 import {
-  MIN_LINE_SAMPLES, MIN_TRAIN_DAYS, TOP, bestAndWorst, isMonth, lineScope, monthDays, monthOfDay, monthPath, monthShare, monthSummary,
+  MIN_LINE_SAMPLES, MIN_TRAIN_DAYS, TOP, bestAndWorst, cardCredit, isMonth, lineScope, monthDays, monthOfDay, monthPath, monthShare, monthSummary,
   parseMonthPath, previousMonth,
 } from '../../server/domain/puntualidad-mes.js';
 import { readFile } from 'node:fs/promises';
@@ -24,7 +24,7 @@ const cercanias = (delay, over = {}) => ({
 
 test('atDestination: sólo parado y en la estación de su destino', () => {
   assert.equal(atDestination(cercanias(0, { stopped: true, current: 'Aranjuez' })), true);
-  assert.equal(atDestination(cercanias(0, { stopped: false, current: 'Aranjuez' })), false, 'llegando, aún no ha parado');
+  assert.equal(atDestination(cercanias(0, { stopped: false, current: 'Aranjuez' })), false, 'en camino desde ella: sin su recorrido no se sabe si ya ha llegado');
   assert.equal(atDestination(cercanias(0, { stopped: true, current: 'Pinto' })), false);
   assert.equal(atDestination(cercanias(0, { stopped: true, current: null, destination: null })), false);
   assert.equal(atDestination(null), false);
@@ -43,6 +43,32 @@ test('un tren parado en su destino: su retraso de llegada es el de la primera le
   assert.equal(r.days.at(-1).max, 3, 'la espera tampoco sube su máximo');
   const d = book.report('l-renfe-Madrid-C3', T0 + 30 * MIN).days.at(-1);
   assert.deepEqual([d.samples, d.late, d.finished, d.finishedLate], [2, 0, 1, 0], 'sólo las dos lecturas hasta llegar');
+});
+
+test('esperando en su destino, el feed alterna «parado en» y «en camino desde» esa estación: ninguna de las dos cuenta', () => {
+  const book = createPunctualityBook();
+  book.observe([cercanias(2)], T0);
+  book.observe([cercanias(3, { current: 'Aranjuez', stopped: true })], T0 + MIN);
+  book.observe([cercanias(4, { current: 'Aranjuez', stopped: false })], T0 + 2 * MIN);
+  book.observe([cercanias(5, { current: 'Aranjuez', stopped: true })], T0 + 3 * MIN);
+  book.observe([cercanias(6, { current: 'Aranjuez', stopped: false })], T0 + 4 * MIN);
+  book.closeRuns(T0 + 4 * MIN + RUN_END_MS);
+  assert.equal(book.report('s-renfe-20104', T0 + 30 * MIN).days.at(-1).delay, 3);
+  assert.equal(book.report('l-renfe-Madrid-C3', T0 + 30 * MIN).days.at(-1).samples, 2);
+});
+
+test('si vuelve a salir de su destino en el mismo recorrido, cuenta otra vez hasta que vuelve a llegar', () => {
+  const circular = (delay, over) => cercanias(delay, { origin: 'Sevilla-Santa Justa', destination: 'Sevilla-Santa Justa', ...over });
+  const book = createPunctualityBook();
+  book.observe([circular(0, { current: 'San Bernardo' })], T0);
+  book.observe([circular(1, { current: 'Sevilla-Santa Justa', stopped: true })], T0 + MIN); // llega: cuenta
+  book.observe([circular(2, { current: 'Sevilla-Santa Justa', stopped: true })], T0 + 2 * MIN); // espera: no
+  book.observe([circular(3, { current: 'San Bernardo' })], T0 + 10 * MIN); // otra vuelta: cuenta
+  book.observe([circular(4, { current: 'Sevilla-Santa Justa', stopped: false })], T0 + 20 * MIN); // llega: cuenta
+  book.observe([circular(9, { current: 'Sevilla-Santa Justa', stopped: true })], T0 + 21 * MIN); // espera: no
+  book.closeRuns(T0 + 21 * MIN + RUN_END_MS);
+  assert.equal(book.report('l-renfe-Madrid-C3', T0 + 50 * MIN).days.at(-1).samples, 4);
+  assert.equal(book.report('s-renfe-20104', T0 + 50 * MIN).days.at(-1).delay, 4);
 });
 
 test('una línea circular sale de su destino: no ha llegado hasta que se ha movido', () => {
@@ -276,4 +302,13 @@ test('la página del mes y su tarjeta: ninguna frase sin traducir', async () => 
   const cardUsed = [...phrases(domain, 'say'), ...[...modes.matchAll(/\['\w+', '([^']+)'\]/g)].map((m) => m[1])];
   assert.ok(cardUsed.length >= 8);
   for (const p of cardUsed) assert.ok(Object.hasOwn(cardEn, p), `sin traducir en la tarjeta: ${p}`);
+});
+
+test('cardCredit: la atribución de la tarjeta, sin el trazado ni los horarios y sin repetir la de Renfe', () => {
+  const cercanias = 'Origen de los datos: Renfe Operadora (CC BY 4.0; datos modificados: normalizados, depurados y combinados con sus horarios) · trazado: Powered by MITRAMS (dato explotado)';
+  const ld = 'Origen de los datos: Renfe Operadora (CC BY 4.0; datos modificados: normalizados, depurados, combinados con sus horarios y dibujados sobre la red de Adif, © Administrador de infraestructuras ferroviarias)';
+  assert.equal(cardCredit([cercanias, ld]), 'Origen de los datos: Renfe Operadora (CC BY 4.0; datos modificados)');
+  assert.equal(cardCredit(['Origen de los datos: Renfe Operadora']), 'Origen de los datos: Renfe Operadora');
+  assert.equal(cardCredit([]), 'Origen de los datos: Renfe Operadora');
+  assert.equal(cardCredit([cercanias, 'Fuente: Otra (CC BY 4.0)']), 'Origen de los datos: Renfe Operadora (CC BY 4.0; datos modificados) · Fuente: Otra (CC BY 4.0; datos modificados)');
 });

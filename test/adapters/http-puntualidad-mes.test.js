@@ -31,11 +31,14 @@ const SUMMARIES = { '2026-11': summaryOf('2026-11', '2026-11-10', '2026-11-30'),
 let server;
 let base;
 const calls = { summary: 0, renders: 0 };
+// Lo que cambian algunos tests: meses que salen en la lista sin resumen, y cuáles están ya guardados.
+const state = { extra: [], final: new Set(['2026-11']) };
 before(async () => {
   const monthly = {
-    months: () => Object.keys(SUMMARIES).sort(),
+    months: () => [...Object.keys(SUMMARIES), ...state.extra].sort(),
     currentMonth: () => '2026-12',
     today: () => '2026-12-03',
+    isFinal: (m) => state.final.has(m),
     summary: async (m) => { calls.summary++; return SUMMARIES[m] ?? null; },
     card: async (m, lang) => monthShare(SUMMARIES[m] ?? null, { lang, current: m === '2026-12' }),
   };
@@ -134,6 +137,40 @@ test('la tarjeta de un mes: PNG con su versión para siempre; de un mes sin resu
   assert.equal(calls.renders, drawn);
 });
 
+test('un mes acabado que aún no se ha guardado se guarda poco (puede cambiar); guardado, mucho', async () => {
+  state.final.delete('2026-11');
+  try {
+    const res = await fetch(`${base}/puntualidad/2026-11`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('cache-control'), 'public, max-age=300, s-maxage=900');
+    await res.text();
+  } finally {
+    state.final.add('2026-11');
+  }
+  const res = await fetch(`${base}/puntualidad/2026-11`);
+  assert.equal(res.headers.get('cache-control'), 'public, max-age=3600, s-maxage=86400');
+  await res.text();
+});
+
+test('un mes de la lista que se queda sin resumen: la página de error con 404, y su tarjeta 404 sin dibujar', async () => {
+  state.extra.push('2026-08');
+  try {
+    const drawn = calls.renders;
+    for (const path of ['/puntualidad/2026-08', '/en/punctuality/2026-08']) {
+      const res = await fetch(`${base}${path}`);
+      assert.equal(res.status, 404, path);
+      assert.match(res.headers.get('content-type'), /text\/html/, path);
+      await res.text();
+    }
+    const card = await fetch(`${base}/api/tarjeta/puntualidad/2026-08.png`);
+    assert.equal(card.status, 404);
+    await card.arrayBuffer();
+    assert.equal(calls.renders, drawn);
+  } finally {
+    state.extra.length = 0;
+  }
+});
+
 test('el sitemap: el de las páginas estáticas tal cual, más la general y cada mes en las dos lenguas', async () => {
   const res = await fetch(`${base}/sitemap.xml`);
   assert.equal(res.status, 200);
@@ -162,5 +199,21 @@ test('sin la puntualidad de cada mes, esas direcciones no existen y el sitemap e
     assert.doesNotMatch(xml, /puntualidad/);
   } finally {
     bare.close();
+  }
+});
+
+test('título y descripción dentro de lo que enseña Google en todos los meses y en las dos lenguas', async () => {
+  const { renderPunctualityPage } = await import('../../server/adapters/inbound/http/puntualidad-page.js');
+  for (const lang of ['es', 'en']) {
+    for (let m = 1; m <= 12; m++) {
+      const month = `2026-${String(m).padStart(2, '0')}`;
+      for (const general of [false, true]) {
+        const html = renderPunctualityPage({ summary: null, month, months: [month], lang, origin: SITE, general });
+        const title = unescape(/<title>([^<]*)<\/title>/.exec(html)[1]);
+        const description = unescape(meta(html, 'name', 'description'));
+        assert.ok(title.length <= 65, `${lang} ${month}: ${title}`);
+        assert.ok(description.length >= 70 && description.length <= 160, `${lang} ${month} ${description.length}: ${description}`);
+      }
+    }
   }
 });

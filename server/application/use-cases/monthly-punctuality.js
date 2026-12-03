@@ -1,24 +1,28 @@
 // Caso de uso: la puntualidad de cada mes (las páginas /puntualidad y /puntualidad/AAAA-MM; domain/puntualidad-mes.js),
 // a partir de lo que guarda la puntualidad de cada día (caso de uso record-punctuality).
-// - El mes en curso se calcula con sus días ya acabados (hoy no cuenta) y se rehace como mucho cada CURRENT_TTL_MS.
-// - Un mes acabado se calcula una sola vez, cuando han llegado los trenes que salieron su último día (CLOSE_AFTER_MS), y
-//   se guarda en disco: así sigue cuando la puntualidad de sus días ya no se guarde (sólo los últimos KEEP_DAYS días).
+// - El mes en curso se calcula con sus días ya acabados (hoy no cuenta). Sólo cambia al acabar un día, así que se rehace
+//   como mucho dos veces al día: al cambiar de día y cuando ya han llegado los trenes que salieron el día anterior
+//   (CLOSE_AFTER_MS después de la medianoche).
+// - Un mes acabado se calcula y se guarda en disco una sola vez, cuando han llegado los trenes que salieron su último día
+//   (CLOSE_AFTER_MS): así sigue cuando la puntualidad de sus días ya no se guarde (sólo los últimos KEEP_DAYS días).
+//   Hasta entonces (las primeras horas del día 1) se calcula como el en curso, sin guardarlo.
 // Sólo entran las fuentes de `sources` (las que se ha comprobado que dan un retraso que se puede medir): las demás que
 // publican retraso se citan en la página como fuera de la clasificación (`excluded`).
 import { KEEP_DAYS, RUN_END_MS, RUN_GAP_MS, dayIso, madridDay } from '../../domain/puntualidad.js';
-import { isMonth, monthDays, monthOfDay, monthShare, monthSummary } from '../../domain/puntualidad-mes.js';
+import { SUMMARY_VERSION, isMonth, monthDays, monthOfDay, monthShare, monthSummary } from '../../domain/puntualidad-mes.js';
 
-/** Cada cuánto se rehace el resumen del mes en curso (sólo cambia una vez al día, al acabar un día). */
-export const CURRENT_TTL_MS = 30 * 60_000;
 /**
- * Un día está cerrado cuando pasa esto de su medianoche: un recorrido que salió antes de las 24:00 cuenta en ese día, y
- * acaba como mucho RUN_GAP_MS después de su última lectura (más RUN_END_MS en darlo por acabado).
+ * Un día se da por cerrado cuando pasa esto de su medianoche: los recorridos que salieron antes de las 24:00 ya han
+ * llegado (los de noche, de madrugada) y se han dado por acabados (RUN_END_MS sin verse). Un tren que se siguiera
+ * viendo después contaría su retraso de hasta entonces.
  */
 export const CLOSE_AFTER_MS = RUN_GAP_MS + RUN_END_MS + 45 * 60_000;
 const CLOSED_CACHE_MAX = 24;
+const LIVE_CACHE_MAX = 4;
 
 /**
- * @param {{ punctuality: { period: (from: number, to: number) => { lines: object[], services: object[], since: number|null } },
+ * @param {{ punctuality: { period: (from: number, to: number) => { lines: object[], services: object[], since: number|null },
+ *           since?: () => number|null },
  *           store: import('../ports.js').MonthStorePort, health: () => object[], clock: import('../ports.js').ClockPort,
  *           log: import('../ports.js').LoggerPort, sources: Iterable<string> }} deps
  *   punctuality: el caso de uso record-punctuality; health: el estado de las fuentes (su nombre y su licencia); sources: los
@@ -27,8 +31,10 @@ const CLOSED_CACHE_MAX = 24;
 export function makeMonthlyPunctuality({ punctuality, store, health, clock, log, sources }) {
   const allowed = new Set(sources);
   let saved = new Set(); // meses guardados en disco
-  const closed = new Map(); // mes → resumen (de los guardados que se han pedido)
-  let current = null; // { month, at, summary }
+  const closed = new Map(); // mes → resumen guardado (los que se han pedido)
+  const live = new Map(); // mes → { stamp, summary }: el en curso y el anterior mientras no se cierra
+  const closing = new Map(); // mes → promesa de su cierre (un cierre a la vez por mes)
+  const empty = new Map(); // mes → stamp en que se vio sin datos (no se recalcula en cada petición)
 
   // La atribución de una fuente, como en la ficha de puntualidad: la de su operador si agrupa a varios.
   const creditOf = (h, operator) => h?.operatorLicenses?.[operator] ?? h?.license ?? h?.name ?? null;
@@ -65,10 +71,55 @@ export function makeMonthlyPunctuality({ punctuality, store, health, clock, log,
   }
 
   const isClosable = (month, now) => monthDays(month).to < madridDay(now - CLOSE_AFTER_MS);
+  /** Lo que cambia el resumen de un mes sin guardar: el día, y si ya ha llegado lo que salió el día anterior. */
+  const stampOf = (now) => `${madridDay(now)}|${madridDay(now - CLOSE_AFTER_MS)}`;
+  const currentMonth = () => monthOfDay(madridDay(clock.now()));
 
-  function remember(summary) {
-    closed.set(summary.month, summary);
-    while (closed.size > CLOSED_CACHE_MAX) closed.delete(closed.keys().next().value);
+  const keep = (map, max, key, value) => {
+    map.delete(key);
+    map.set(key, value);
+    while (map.size > max) map.delete(map.keys().next().value);
+  };
+
+  /** El de un mes sin guardar (el en curso o el anterior aún sin cerrar), desde el memo mientras no cambie su día. */
+  function liveSummary(month, from, to, now) {
+    const stamp = `${stampOf(now)}|${from}|${to}`;
+    const hit = live.get(month);
+    if (hit?.stamp === stamp) return hit.summary;
+    const summary = from <= to ? compute(month, from, to) : null; // el día 1 aún no ha acabado ningún día del mes
+    keep(live, LIVE_CACHE_MAX, month, { stamp, summary });
+    return summary;
+  }
+
+  /** El guardado de un mes, si se puede leer y es de esta versión. */
+  async function loadSaved(month) {
+    if (closed.has(month)) return closed.get(month);
+    const summary = await store.load(month);
+    if (summary?.version === SUMMARY_VERSION && summary.month === month) {
+      keep(closed, CLOSED_CACHE_MAX, month, summary);
+      return summary;
+    }
+    if (summary) log.warn(`[puntualidad] el resumen guardado de ${month} no es de esta versión: no se usa`);
+    return null;
+  }
+
+  /** Calcula y guarda un mes acabado (un cierre a la vez por mes). null si no tiene datos. */
+  function close(month, from, to, now) {
+    if (closing.has(month)) return closing.get(month);
+    const job = (async () => {
+      const summary = compute(month, from, to);
+      if (!summary.totals.samples && !summary.totals.cancelled) {
+        empty.set(month, stampOf(now));
+        return null;
+      }
+      // Si no se ha podido guardar, sigue en memoria y el tick de cada hora vuelve a intentarlo.
+      if (await store.save(summary)) saved.add(month);
+      keep(closed, CLOSED_CACHE_MAX, month, summary);
+      live.delete(month);
+      return summary;
+    })().finally(() => closing.delete(month));
+    closing.set(month, job);
+    return job;
   }
 
   /**
@@ -82,39 +133,18 @@ export function makeMonthlyPunctuality({ punctuality, store, health, clock, log,
     const today = madridDay(now);
     const thisMonth = monthOfDay(today);
     if (month > thisMonth) return null;
-    if (month === thisMonth) {
-      if (current?.month === month && now - current.at < CURRENT_TTL_MS) return current.summary;
-      const { from } = range(month, today);
-      // El día 1 aún no ha acabado ningún día del mes: no hay nada que enseñar.
-      const result = from <= today - 1 ? compute(month, from, today - 1) : null;
-      current = { month, at: now, summary: result };
-      return result;
+    if (month === thisMonth) return liveSummary(month, range(month, today).from, today - 1, now);
+    if (saved.has(month)) {
+      const found = await loadSaved(month);
+      if (found) return found;
     }
     if (closed.has(month)) return closed.get(month);
-    if (saved.has(month)) {
-      const result = await store.load(month);
-      if (result) remember(result);
-      return result;
-    }
-    // Sin guardar, con sus días aún guardados: si ya se puede cerrar, se calcula y se guarda; si no (las primeras horas
-    // del día 1, mientras llegan los trenes de su último día), se calcula como el en curso, sin guardarlo.
     const { from, to } = range(month, today);
     if (from > to) return null;
-    if (!isClosable(month, now)) {
-      if (current?.month === month && now - current.at < CURRENT_TTL_MS) return current.summary;
-      current = { month, at: now, summary: compute(month, from, to) };
-      return current.summary;
-    }
-    const result = compute(month, from, to);
-    if (!result.totals.samples && !result.totals.cancelled) return null;
-    await store.save(result);
-    saved.add(month);
-    remember(result);
-    return result;
+    if (!isClosable(month, now)) return liveSummary(month, from, to, now);
+    if (empty.get(month) === stampOf(now)) return null;
+    return close(month, from, to, now);
   }
-
-  /** El mes en curso («AAAA-MM») en Madrid. */
-  const currentMonth = () => monthOfDay(madridDay(clock.now()));
 
   return {
     summary,
@@ -125,13 +155,14 @@ export function makeMonthlyPunctuality({ punctuality, store, health, clock, log,
      * @param {'es'|'en'} [lang]
      */
     async card(month, lang = 'es') {
-      const found = await summary(month);
-      return monthShare(found, { lang, current: month === currentMonth() });
+      return monthShare(await summary(month), { lang, current: month === currentMonth() });
     },
 
     currentMonth,
     /** Hoy («AAAA-MM-DD») en Madrid. */
     today: () => dayIso(madridDay(clock.now())),
+    /** ¿Está ya guardado (no cambia más)? */
+    isFinal: (month) => saved.has(month),
 
     /** Los meses que tienen resumen (guardados, los acabados cuyos días siguen guardados y el en curso si ya acabó algún día), en orden. */
     months() {
@@ -150,7 +181,7 @@ export function makeMonthlyPunctuality({ punctuality, store, health, clock, log,
 
     /**
      * Cada hora: cierra y guarda los meses acabados que aún no lo están y cuyos días siguen guardados (normalmente, el
-     * anterior, en la madrugada del día 1).
+     * anterior, en la madrugada del día 1; o uno que no se pudo guardar).
      */
     async tick() {
       const now = clock.now();
@@ -159,9 +190,11 @@ export function makeMonthlyPunctuality({ punctuality, store, health, clock, log,
       const first = firstKept(today);
       if (!Number.isFinite(first)) return;
       for (let m = monthOfDay(first); m < thisMonth; m = monthOfDay(monthDays(m).to + 1)) {
-        if (saved.has(m) || !isClosable(m, now)) continue;
-        const done = await summary(m);
-        if (done) log.info(`[puntualidad] resumen de ${m} guardado (del ${done.from} al ${done.to})`);
+        if (saved.has(m) || !isClosable(m, now) || empty.get(m) === stampOf(now)) continue;
+        const { from, to } = range(m, today);
+        if (from > to) continue;
+        const done = await close(m, from, to, now);
+        if (done && saved.has(m)) log.info(`[puntualidad] resumen de ${m} guardado (del ${done.from} al ${done.to})`);
       }
     },
 

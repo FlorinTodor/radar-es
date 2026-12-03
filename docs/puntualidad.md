@@ -32,10 +32,13 @@ Por día de servicio en Madrid y durante **60 días**:
   desaparecido del tiempo real de su operador antes de llegar; para el radar es lo mismo, porque no lo puede
   distinguir. Su último retraso cuenta como el de su llegada.
 - **Parado en su destino**: un vehículo parado en la estación de su destino, después de haberse movido, ya ha
-  llegado. Sus lecturas allí no cuentan: Renfe sigue sumando un minuto de retraso por minuto a los Cercanías que
-  esperan en su estación final, y la llegada se quedaría con un retraso que no tuvo. Desde el 3 de diciembre de
-  2026 no cuentan; los días anteriores, las cifras de Cercanías y Rodalies son algo más altas que las reales (y la
-  página del mes lo dice). Una línea circular sale de su destino: no ha llegado hasta que se ha movido.
+  llegado. Sólo cuenta su primera lectura allí, la de su llegada; las siguientes no, tanto si el tiempo real lo da
+  «parado en» esa estación como «en camino desde» ella (el de Cercanías alterna las dos mientras espera): Renfe sigue sumando un minuto
+  de retraso por minuto a los Cercanías que esperan en su estación final, y la llegada se quedaría con un retraso
+  que no tuvo (en larga y media distancia el retraso no crece mientras esperan, y además dejan de verse al llegar).
+  Se mide así desde el día siguiente al despliegue de este cambio; hasta ese día, las cifras de Cercanías y
+  Rodalies son algo más altas que las reales, y la página del mes dice hasta cuándo. Una línea circular sale de su
+  destino: no ha llegado hasta que se ha movido, y si vuelve a salir de él cuenta otra vez hasta que vuelve a llegar.
 - **El mismo recorrido**: si vuelve a verse antes de **2 horas**, era un hueco en los datos y sigue el mismo
   recorrido (y no se cuenta dos veces en su línea). Si vuelve después, es otro recorrido.
 - **El día de un recorrido** es el de su primera lectura: un tren que sale a las 23:30 y llega pasada la
@@ -84,13 +87,25 @@ JavaScript): `/puntualidad` (el último mes con datos) y `/puntualidad/AAAA-MM`,
 - **Qué se cuenta**:
   - De cada línea, la parte de sus lecturas con 5 minutos o más de retraso, y sus viajes cancelados o con paradas
     suprimidas.
-  - De cada tren de larga y media distancia, cuántos de los días en que circuló llegó con 5 minutos o más, y la
-    media de esos retrasos.
+  - De cada tren de larga y media distancia, cuántos de los días en que circuló llegó con 5 minutos o más, y su
+    retraso medio al llegar en todos esos días (un adelanto cuenta como 0).
+  - El porcentaje de recorridos acabados con retraso de cada servicio (AVE, Avant, Regional…) sólo se enseña con
+    30 recorridos acabados o más.
   - Las clasificaciones piden datos de sobra: 3.000 lecturas al mes por línea y 10 días por tren.
-- **El mes en curso** cuenta hasta ayer y se rehace como mucho cada media hora.
+- **El mes en curso** cuenta hasta ayer: se rehace sólo al cambiar de día y cuando han llegado los trenes del día
+  anterior. Cada mes tiene su propio resultado guardado en memoria, así que pedir varios meses a la vez no obliga a
+  recalcular ninguno.
 - **Un mes acabado** se cierra unas tres horas después de su último día, cuando han llegado los trenes que
   salieron ese día. Se guarda entonces en `data/puntualidad-meses/AAAA-MM.json`, que no se borra: sigue cuando la
-  puntualidad de cada día (60 días) ya no lo tiene. Hasta que se cierra, se calcula como el en curso.
+  puntualidad de cada día (60 días) ya no lo tiene. Hasta que se cierra, se calcula como el en curso. Si no se
+  puede escribir, se sigue enseñando y se vuelve a intentar cada hora. Un fichero de otra versión del resumen no se
+  usa.
+- **Caché**: la página de un mes ya guardado se guarda una hora en el navegador y un día en Cloudflare; la del mes
+  en curso, la general y la de un mes aún sin guardar, 5 y 15 minutos. Un mes que no tiene resumen da la página de
+  error con 404, y su tarjeta, 404 sin dibujarse.
 - **Tarjeta para compartir**: `/api/tarjeta/puntualidad/AAAA-MM.png` (con `?lang=en`), con lo de cada tipo de
-  tren, por la misma cola y el mismo presupuesto de dibujo que las del resto de enlaces.
-- **No es la puntualidad oficial**: Renfe y Adif publican la suya con sus propios criterios, y la página lo dice.
+  tren y la línea «Cálculo de Radar España: no es la puntualidad oficial», por la misma cola y el mismo
+  presupuesto de dibujo que las del resto de enlaces. Sólo se dibuja la de un mes que tiene página.
+- **No es la puntualidad oficial**: las cifras las calcula Radar España con los datos abiertos de Renfe (datos
+  modificados, CC BY 4.0), y Renfe y Adif publican las suyas con sus propios criterios. La página lo dice en la
+  entradilla, en «Cómo se cuenta», en «Fuentes» y en el aviso del pie, y la tarjeta en su línea de estado.

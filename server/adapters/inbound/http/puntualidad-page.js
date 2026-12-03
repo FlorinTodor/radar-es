@@ -3,20 +3,17 @@
 // Cada idioma tiene su dirección (hreflang), y el interruptor ES/EN lleva a la otra (public/js/puntualidad-mes.js).
 // Los nombres (líneas, estaciones, operadores) y las atribuciones van tal cual en los dos idiomas.
 
-import { monthPath } from '../../../domain/puntualidad-mes.js';
+import { MIN_FINISHED_SHOWN, monthPath } from '../../../domain/puntualidad-mes.js';
 
-export { MONTH_PATHS as PAGE_PATHS } from '../../../domain/puntualidad-mes.js';
 const LOCALE = { es: 'es-ES', en: 'en-GB' };
 /** El autor, como en el pie de las páginas estáticas. */
 const AUTHOR = 'Florin Emanuel Todor Gliga';
-/** Con menos recorridos acabados que esto, el porcentaje de llegadas tarde de un producto no se enseña. */
-export const MIN_FINISHED_SHOWN = 30;
 
 // Frase en español → en inglés. Las variables, entre llaves (las mismas en las dos).
 export const EN = {
   'Puntualidad de los trenes en España: el mes, línea a línea': 'Train punctuality in Spain: the month, line by line',
   'Puntualidad de los trenes en {month}': 'Train punctuality in Spain, {month}',
-  'Qué parte de los AVE, Alvia, Regionales, Cercanías y Rodalies iban con retraso en {month}, línea a línea y tren a tren, según el tiempo real de Renfe.':
+  'Qué parte de los AVE, Alvia, Regionales, Cercanías y Rodalies iban con retraso en {month}, línea a línea y tren a tren, con el tiempo real de Renfe.':
     'How often AVE, Alvia, regional, Cercanías and Rodalies trains ran late in {month}, line by line and train by train, from Renfe’s live data.',
   'Abrir el mapa en directo →': 'Open the live map →',
   'Estás en': 'You are here',
@@ -25,10 +22,11 @@ export const EN = {
     'From {from} to {to}, according to what Renfe publishes in its live data: how much of the time each line was running late, how often each long and medium distance train arrived late and what was cancelled.',
   'El {day}, según lo que publica Renfe en su tiempo real: qué parte del tiempo iba con retraso cada línea, cuántas veces llegó tarde cada tren de larga y media distancia y qué se canceló.':
     'On {day}, according to what Renfe publishes in its live data: how much of the time each line was running late, how often each long and medium distance train arrived late and what was cancelled.',
+  'No es la puntualidad oficial: la calcula Radar España con esos datos (ver «Cómo se cuenta»).': 'This is not the official punctuality: Radar España calculates it from that data (see “How it is counted”).',
   'El mes está en curso: cuenta hasta ayer y se actualiza cada día.': 'The month is still running: it counts up to yesterday and is updated every day.',
   'El radar guarda la puntualidad desde el {day}.': 'The radar has been recording punctuality since {day}.',
-  'Hasta el {day}, las cifras de Cercanías y Rodalies son aproximadas, algo más altas que las reales: contaban también los minutos de los trenes ya parados en su estación de destino, en los que Renfe sigue sumando retraso. Desde entonces no cuentan.':
-    'Up to {day}, the Cercanías and Rodalies figures are approximate and somewhat higher than the real ones: they also counted the minutes of trains already standing at their destination station, during which Renfe keeps adding delay. They have not counted since.',
+  'Hasta el {day}, las cifras de Cercanías y Rodalies son aproximadas, algo más altas que las reales: contaban también los minutos de los trenes ya parados en su estación de destino, en los que Renfe sigue sumando retraso. Desde el día siguiente no cuentan.':
+    'Up to {day}, the Cercanías and Rodalies figures are approximate and somewhat higher than the real ones: they also counted the minutes of trains already standing at their destination station, during which Renfe keeps adding delay. From the next day on, they do not count.',
   'Todavía no ha acabado ningún día de {month}.': 'No day of {month} has finished yet.',
   'Otros meses': 'Other months',
   'Elegir el mes': 'Choose the month',
@@ -42,8 +40,8 @@ export const EN = {
   'Viajes cancelados o con paradas suprimidas': 'Trips cancelled or with skipped stops',
   'Los trenes que más veces llegaron tarde': 'The trains that most often arrived late',
   'Los trenes más puntuales': 'The most punctual trains',
-  'Trenes de alta velocidad, larga y media distancia que circularon al menos {n} días del mes.':
-    'High speed, long and medium distance trains that ran on at least {n} days of the month.',
+  'Trenes de alta velocidad, larga y media distancia que circularon al menos {n} días del mes. Un día llegó tarde si su último retraso publicado antes de llegar a su destino era de {late} min o más.':
+    'High speed, long and medium distance trains that ran on at least {n} days of the month. A day counts as late if its last published delay before reaching its destination was {late} min or more.',
   Tren: 'Train',
   Recorrido: 'Route',
   'Días que circuló': 'Days it ran',
@@ -76,20 +74,22 @@ export const EN = {
   '<strong>Llegar tarde</strong>: un tren llega tarde si su último retraso antes de llegar a su destino es de {late} minutos o más. Si deja de publicarse antes de llegar, cuenta su último retraso: el radar no puede distinguirlo.':
     '<strong>Arriving late</strong>: a train arrives late if its last delay before reaching its destination is {late} minutes or more. If it stops being published before arriving, its last delay counts: the radar cannot tell the difference.',
   '<strong>Pocos datos</strong>: una línea entra en las clasificaciones con al menos {samples} lecturas en el mes, y un tren con al menos {days} días en que circuló. Un porcentaje de pocas lecturas no dice nada.':
-    '<strong>Little data</strong>: a line is ranked with at least {samples} readings in the month, and a train with at least {days} days on which it ran. A percentage from a handful of readings says nothing.',
+    '<strong>Not enough data</strong>: a line is ranked with at least {samples} readings in the month, and a train with at least {days} days on which it ran. A percentage from a handful of readings says nothing.',
   '<strong>Cancelaciones</strong>: los viajes que Renfe da como cancelados o con paradas suprimidas en su tiempo real. Cada viaje cuenta una vez al día.':
     '<strong>Cancellations</strong>: the trips Renfe reports as cancelled or with skipped stops in its live data. Each trip counts once a day.',
-  '<strong>No es la puntualidad oficial</strong>: Renfe y Adif publican la suya con sus propios criterios. Esta es la que se puede medir con sus datos abiertos.':
-    '<strong>This is not the official punctuality</strong>: Renfe and Adif publish their own with their own criteria. This is what can be measured from their open data.',
+  '<strong>No es la puntualidad oficial</strong>: estas cifras las calcula Radar España con los datos abiertos de Renfe y los criterios de esta página. Renfe y Adif publican las suyas con sus propios criterios.':
+    '<strong>This is not the official punctuality</strong>: these figures are calculated by Radar España from Renfe’s open data, with the criteria on this page. Renfe and Adif publish their own figures with their own criteria.',
   'Iryo y los trenes de mercancías no publican nada en abierto, y Ouigo no publica su retraso: no se puede medir su puntualidad.':
     'Iryo and freight trains publish nothing openly, and Ouigo does not publish its delay: their punctuality cannot be measured.',
-  'Tampoco entran los metros, tranvías y autobuses: de muchos no se publica el retraso, y del resto aún no se ha comprobado que se pueda medir bien (en algunos el tiempo real da 0 cuando no sabe el retraso, o da retrasos que no cuadran).':
-    'Metro, tram and bus services are not included either: for many of them no delay is published, and for the rest it has not yet been checked that it can be measured properly (some live feeds give 0 when they do not know the delay, or give delays that do not add up).',
-  'Con retraso publicado, pero fuera de la clasificación por ahora: {list}.': 'With a published delay, but left out of the ranking for now: {list}.',
+  'Tampoco entran los metros, tranvías y autobuses: de muchos no se publica el retraso, y del resto aún no se ha comprobado que se pueda medir igual.':
+    'Metro, tram and bus services are not included either: for many of them no delay is published, and for the rest it has not yet been checked that it can be measured in the same way.',
+  'Publican su retraso, pero aún no se ha comprobado que se pueda medir igual: {list}.': 'They publish their delay, but it has not yet been checked that it can be measured in the same way: {list}.',
   'Los autobuses de Renfe que sustituyen trenes no entran.': 'Renfe buses replacing trains are not included.',
-  'Radar España no es una web oficial: muestra los datos que publican sus fuentes, que pueden tener errores o faltar. Las fuentes y sus licencias están en <a href="/legal#fuentes">fuentes y licencias</a>.':
-    'Radar España is not an official website: it shows the data its sources publish, which may contain errors or be missing. The sources and their licences are listed under <a href="/legal#fuentes">sources and licences</a> (in Spanish).',
-  'Datos de los días {from} a {to}.': 'Data for {from} to {to}.',
+  'Radar España no es una web oficial ni tiene relación con Renfe: estas cifras las calcula Radar España con los datos abiertos de Renfe, que pueden tener errores o faltar. Las fuentes y sus licencias están en <a href="/legal#fuentes">fuentes y licencias</a>.':
+    'Radar España is not an official website and has no connection with Renfe: these figures are calculated by Radar España from Renfe’s open data, which may contain errors or be missing. The sources and their licences are listed under <a href="/legal#fuentes">sources and licences</a> (in Spanish).',
+  'Datos modificados: los porcentajes, los recorridos que llegaron tarde y las clasificaciones son cálculos de Radar España a partir de esos datos; Renfe no los publica ni los respalda.':
+    'Modified data: the percentages, the late arrivals and the rankings are calculated by Radar España from that data; Renfe neither publishes nor endorses them.',
+  'Datos del {from} al {to}.': 'Data from {from} to {to}.',
   'Más información': 'More information',
   'Mapa en directo': 'Live map',
   'El día en cifras': 'The day in figures',
@@ -107,9 +107,6 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (all, k) => (k in vars ? String(vars[k]) : all));
 /** La frase en el idioma de la página, con sus variables (sin escapar: quien la usa decide). */
 export const tr = (lang, es, vars = {}) => fill(lang === 'en' ? EN[es] ?? es : es, vars);
-
-/** La dirección de la página de un mes (o la general, sin mes) en un idioma (domain/puntualidad-mes.js). */
-export const pagePath = monthPath;
 
 function formats(lang) {
   const locale = LOCALE[lang];
@@ -149,11 +146,11 @@ export function renderPunctualityPage({ summary, month, months, lang = 'es', ori
   const t = (es, vars) => tr(lang, es, vars);
   const f = formats(lang);
   const monthName = f.month(month);
-  const path = pagePath(lang, general ? null : month);
+  const path = monthPath(lang, general ? null : month);
   const url = `${origin}${path}`;
-  const alt = (l) => `${origin}${pagePath(l, general ? null : month)}`;
+  const alt = (l) => `${origin}${monthPath(l, general ? null : month)}`;
   const title = general ? `${t('Puntualidad de los trenes en España: el mes, línea a línea')}` : `${t('Puntualidad de los trenes en {month}', { month: monthName })} · Radar España`;
-  const description = t('Qué parte de los AVE, Alvia, Regionales, Cercanías y Rodalies iban con retraso en {month}, línea a línea y tren a tren, según el tiempo real de Renfe.', { month: monthName });
+  const description = t('Qué parte de los AVE, Alvia, Regionales, Cercanías y Rodalies iban con retraso en {month}, línea a línea y tren a tren, con el tiempo real de Renfe.', { month: monthName });
   const late = summary?.lateMinutes ?? 5;
   const approxDay = summary?.approxUntil ? f.fullDay(summary.approxUntil) : null;
   const aprox = approxDay ? ` <span class="muted">(${t('aprox.')})</span>` : '';
@@ -168,12 +165,13 @@ export function renderPunctualityPage({ summary, month, months, lang = 'es', ori
       ? t('El {day}, según lo que publica Renfe en su tiempo real: qué parte del tiempo iba con retraso cada línea, cuántas veces llegó tarde cada tren de larga y media distancia y qué se canceló.', { day: f.day(summary.to) })
       : t('Del {from} al {to}, según lo que publica Renfe en su tiempo real: qué parte del tiempo iba con retraso cada línea, cuántas veces llegó tarde cada tren de larga y media distancia y qué se canceló.', { from: Number(summary.from.slice(8)), to: f.day(summary.to) }));
   }
+  if (summary) lead.push(t('No es la puntualidad oficial: la calcula Radar España con esos datos (ver «Cómo se cuenta»).'));
   if (current) lead.push(t('El mes está en curso: cuenta hasta ayer y se actualiza cada día.'));
   if (summary && !summary.complete && summary.from.slice(0, 7) === month && !summary.from.endsWith('-01')) {
     lead.push(t('El radar guarda la puntualidad desde el {day}.', { day: f.fullDay(summary.from) }));
   }
   const notes = [];
-  if (approxDay) notes.push(`<p class="punt-aviso">${esc(t('Hasta el {day}, las cifras de Cercanías y Rodalies son aproximadas, algo más altas que las reales: contaban también los minutos de los trenes ya parados en su estación de destino, en los que Renfe sigue sumando retraso. Desde entonces no cuentan.', { day: approxDay }))}</p>`);
+  if (approxDay) notes.push(`<p class="punt-aviso">${esc(t('Hasta el {day}, las cifras de Cercanías y Rodalies son aproximadas, algo más altas que las reales: contaban también los minutos de los trenes ya parados en su estación de destino, en los que Renfe sigue sumando retraso. Desde el día siguiente no cuentan.', { day: approxDay }))}</p>`);
 
   if (!hasData) {
     sections.push(`<p>${esc(t('Todavía no ha acabado ningún día de {month}.', { month: monthName }))}</p>`);
@@ -197,7 +195,7 @@ export function renderPunctualityPage({ summary, month, months, lang = 'es', ori
     const trainRows = (list) => list.map((s) => [esc(s.name), esc([s.origin, s.destination].filter(Boolean).join(' → ')), f.num(s.ran),
       esc(t('{n} de {total} ({pct})', { n: f.num(s.late), total: f.num(s.ran), pct: f.pct(s.lateShare) })), esc(t('{n} min', { n: f.one(s.meanDelay ?? 0) }))]);
     const trainHeads = [esc(t('Tren')), esc(t('Recorrido')), esc(t('Días que circuló')), esc(t('Días que llegó con {late} min o más', { late })), esc(t('Retraso medio al llegar'))];
-    const trainNote = `<p class="muted">${esc(t('Trenes de alta velocidad, larga y media distancia que circularon al menos {n} días del mes.', { n: summary.minTrainDays }))}</p>`;
+    const trainNote = `<p class="muted">${esc(t('Trenes de alta velocidad, larga y media distancia que circularon al menos {n} días del mes. Un día llegó tarde si su último retraso publicado antes de llegar a su destino era de {late} min o más.', { n: summary.minTrainDays, late }))}</p>`;
     if (summary.trains.worst.length) sections.push(`<h2 id="trenes-tarde">${esc(t('Los trenes que más veces llegaron tarde'))}</h2>${table(trainHeads, trainRows(summary.trains.worst))}${trainNote}`);
     if (summary.trains.best.length) sections.push(`<h2 id="trenes-puntuales">${esc(t('Los trenes más puntuales'))}</h2>${table(trainHeads, trainRows(summary.trains.best))}${trainNote}`);
 
@@ -230,15 +228,16 @@ export function renderPunctualityPage({ summary, month, months, lang = 'es', ori
     t('<strong>Pocos datos</strong>: una línea entra en las clasificaciones con al menos {samples} lecturas en el mes, y un tren con al menos {days} días en que circuló. Un porcentaje de pocas lecturas no dice nada.',
       { samples: f.num(summary?.minLineSamples ?? 0), days: summary?.minTrainDays ?? 0 }),
     t('<strong>Cancelaciones</strong>: los viajes que Renfe da como cancelados o con paradas suprimidas en su tiempo real. Cada viaje cuenta una vez al día.'),
-    t('<strong>No es la puntualidad oficial</strong>: Renfe y Adif publican la suya con sus propios criterios. Esta es la que se puede medir con sus datos abiertos.'),
+    t('<strong>No es la puntualidad oficial</strong>: estas cifras las calcula Radar España con los datos abiertos de Renfe y los criterios de esta página. Renfe y Adif publican las suyas con sus propios criterios.'),
   ].map((li) => `<li>${li}</li>`).join('')}</ul>`);
-  const excluded = summary?.excluded?.length ? `<li>${esc(t('Con retraso publicado, pero fuera de la clasificación por ahora: {list}.', { list: summary.excluded.map((x) => x.name).join(', ') }))}</li>` : '';
+  const excluded = summary?.excluded?.length ? `<li>${esc(t('Publican su retraso, pero aún no se ha comprobado que se pueda medir igual: {list}.', { list: summary.excluded.map((x) => x.name).join(', ') }))}</li>` : '';
   sections.push(`<h2 id="que-no-entra">${esc(t('Qué no entra y por qué'))}</h2><ul class="dia-notes"><li>${esc(t('Iryo y los trenes de mercancías no publican nada en abierto, y Ouigo no publica su retraso: no se puede medir su puntualidad.'))}</li>`
-    + `<li>${esc(t('Tampoco entran los metros, tranvías y autobuses: de muchos no se publica el retraso, y del resto aún no se ha comprobado que se pueda medir bien (en algunos el tiempo real da 0 cuando no sabe el retraso, o da retrasos que no cuadran).'))}</li>`
+    + `<li>${esc(t('Tampoco entran los metros, tranvías y autobuses: de muchos no se publica el retraso, y del resto aún no se ha comprobado que se pueda medir igual.'))}</li>`
     + `${excluded}<li>${esc(t('Los autobuses de Renfe que sustituyen trenes no entran.'))}</li></ul>`);
   if (summary?.credits?.length) {
     sections.push(`<h2 id="fuentes">${esc(t('Fuentes'))}</h2><p>${summary.credits.map((c) => esc(c)).join('<br>')}</p>`
-      + `<p class="muted">${esc(t('Datos de los días {from} a {to}.', { from: f.fullDay(summary.from), to: f.fullDay(summary.to) }))}</p>`);
+      + `<p>${esc(t('Datos modificados: los porcentajes, los recorridos que llegaron tarde y las clasificaciones son cálculos de Radar España a partir de esos datos; Renfe no los publica ni los respalda.'))}</p>`
+      + `<p class="muted">${esc(t('Datos del {from} al {to}.', { from: f.fullDay(summary.from), to: f.fullDay(summary.to) }))}</p>`);
   }
 
   // Los demás meses.
@@ -247,20 +246,20 @@ export function renderPunctualityPage({ summary, month, months, lang = 'es', ori
       const name = esc(f.month(m));
       const isThis = m === month;
       const label = m === months.at(-1) && current && m === month ? `${name} (${esc(t('en curso'))})` : name;
-      return isThis && !general ? `<span aria-current="page">${label}</span>` : `<a href="${pagePath(lang, m)}">${label}</a>`;
+      return isThis && !general ? `<span aria-current="page">${label}</span>` : `<a href="${monthPath(lang, m)}">${label}</a>`;
     }).join(' · ')}</nav>`
     : '';
 
   const image = card ? `${origin}${card}` : `${origin}/og.png`;
   const crumbs = general
     ? `<a href="${lang === 'en' ? '/?lang=en' : '/'}">Radar España</a> › ${esc(t('Puntualidad'))}`
-    : `<a href="${lang === 'en' ? '/?lang=en' : '/'}">Radar España</a> › <a href="${pagePath(lang)}">${esc(t('Puntualidad'))}</a> › ${esc(monthName)}`;
+    : `<a href="${lang === 'en' ? '/?lang=en' : '/'}">Radar España</a> › <a href="${monthPath(lang)}">${esc(t('Puntualidad'))}</a> › ${esc(monthName)}`;
   const breadcrumb = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Radar España', item: `${origin}/` },
-      { '@type': 'ListItem', position: 2, name: t('Puntualidad'), item: `${origin}${pagePath(lang)}` },
+      { '@type': 'ListItem', position: 2, name: t('Puntualidad'), item: `${origin}${monthPath(lang)}` },
       ...(general ? [] : [{ '@type': 'ListItem', position: 3, name: monthName, item: url }]),
     ],
   };
@@ -308,7 +307,7 @@ export function renderPunctualityPage({ summary, month, months, lang = 'es', ori
       <span>Radar España</span>
     </a>
     <a class="back" href="${home}">${esc(t('Abrir el mapa en directo →'))}</a>
-    <div class="lang-switch" role="group" aria-label="${esc(t('Idioma · Language'))}"><a data-lang="es" lang="es" href="${pagePath('es', general ? null : month)}" title="${esc(tr('es', 'Ver en español'))}"${lang === 'es' ? ' aria-current="page"' : ''}>ES</a><a data-lang="en" lang="en" href="${pagePath('en', general ? null : month)}" title="${esc(tr('en', 'View in English'))}"${lang === 'en' ? ' aria-current="page"' : ''}>EN</a></div>
+    <div class="lang-switch" role="group" aria-label="${esc(t('Idioma · Language'))}"><a data-lang="es" lang="es" href="${monthPath('es', general ? null : month)}" title="${esc(tr('es', 'Ver en español'))}"${lang === 'es' ? ' aria-current="page"' : ''}>ES</a><a data-lang="en" lang="en" href="${monthPath('en', general ? null : month)}" title="${esc(tr('en', 'View in English'))}"${lang === 'en' ? ' aria-current="page"' : ''}>EN</a></div>
   </header>
 
   <main class="doc-body punt">
@@ -318,7 +317,7 @@ export function renderPunctualityPage({ summary, month, months, lang = 'es', ori
     ${notes.join('\n    ')}
     ${monthList}
     ${sections.join('\n    ')}
-    <p class="muted">${t('Radar España no es una web oficial: muestra los datos que publican sus fuentes, que pueden tener errores o faltar. Las fuentes y sus licencias están en <a href="/legal#fuentes">fuentes y licencias</a>.')}</p>
+    <p class="muted">${t('Radar España no es una web oficial ni tiene relación con Renfe: estas cifras las calcula Radar España con los datos abiertos de Renfe, que pueden tener errores o faltar. Las fuentes y sus licencias están en <a href="/legal#fuentes">fuentes y licencias</a>.')}</p>
   </main>
 
   <footer class="doc-foot">
