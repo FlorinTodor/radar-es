@@ -164,14 +164,16 @@ export default {
   'Su operador no publica el recorrido entre paradas: se está calculando por carretera (CartoCiudad) y en unos segundos se dibuja. ':
     'Its operator does not publish the route between stops: it is being worked out by road (CartoCiudad) and will be drawn in a few seconds. ',
 
-  // Lo que devuelve Renfe por un retraso (indemnizacion-texto.js): en la ficha del tren y en su página.
+  // Lo que se podría pedir a Renfe por un retraso (indemnizacion-texto.js): en la ficha del tren y en su página.
   Indemnización: 'Compensation',
-  'Si llega así a tu destino, {who} devuelve el {share} % del billete (aprox.)':
-    'If it reaches your destination like this, {who} pays back {share}% of the fare (approx.)',
-  'Si llega así a tu destino, {who} devuelve al menos el {share} % del billete (mínimo de la UE, aprox.)':
-    'If it reaches your destination like this, {who} pays back at least {share}% of the fare (EU minimum, approx.)',
-  'Si llega así a tu destino, {who} da un viaje gratis ({name}, aprox.)':
-    'If it reaches your destination like this, {who} gives you a free trip ({name}, approx.)',
+  'Si llega así a tu destino, podrías pedir a {who} el {share} % del billete (aprox.; depende de la causa del retraso)':
+    'If it reaches your destination like this, you could claim {share}% of the fare from {who} (approx.; depends on the cause of the delay)',
+  'Si llega así a tu destino, podrías pedir a {who} al menos el {share} % del billete (mínimo de la UE; aprox.; depende de la causa del retraso)':
+    'If it reaches your destination like this, you could claim at least {share}% of the fare from {who} (EU minimum; approx.; depends on the cause of the delay)',
+  'Si llega así a tu destino, podrías pedir a {who} un viaje gratis ({name}) (aprox.; depende de la causa del retraso)':
+    'If it reaches your destination like this, you could claim a free trip ({name}) from {who} (approx.; depends on the cause of the delay)',
+  'Si llega así a tu destino, podrías pedir a {who} el {share} % del billete o, en su lugar, un viaje gratis ({name}) (aprox.; depende de la causa del retraso)':
+    'If it reaches your destination like this, you could claim {share}% of the fare from {who} or, instead, a free trip ({name}) (approx.; depends on the cause of the delay)',
   'con {n} min o más, el {share} %': 'with {n} min or more, {share}%',
   'con {n} min o más, al menos el {share} %': 'with {n} min or more, at least {share}%',
   'Cuenta el retraso al llegar a la estación de destino de tu billete, no el de ahora.':
@@ -180,6 +182,7 @@ export default {
   'viaje gratis ({name})': 'free trip ({name})',
   'al menos el {share} % (mínimo de la UE)': 'at least {share}% (EU minimum)',
   'el {share} % del billete': '{share}% of the fare',
+  'el {share} % del billete o un viaje gratis ({name})': '{share}% of the fare or a free trip ({name})',
   // La lista en directo de su página (indemnizacion.js).
   '{n} tren llegaría a un escalón si llegara así a su destino.': '{n} train would reach a threshold if it reached its destination like this.',
   '{n} trenes llegarían a un escalón si llegaran así a su destino.': '{n} trains would reach a threshold if they reached their destination like this.',
@@ -187,7 +190,8 @@ export default {
   'Ahora mismo ningún tren de Renfe lleva retraso suficiente para llegar a un escalón.':
     'Right now no Renfe train is late enough to reach a threshold.',
   '…y {n} más.': '…and {n} more.',
-  'Retrasos publicados por Renfe. Lo que corresponde es aproximado: cuenta el retraso al llegar a la estación de destino de tu billete.':
-    'Delays published by Renfe. What applies is approximate: what counts is the delay on arrival at the destination station on your ticket.',
+  'Lo que podrías pedir es aproximado: depende de la causa del retraso y del retraso al llegar a la estación de destino de tu billete.':
+    'What you could claim is approximate: it depends on the cause of the delay and on the delay on arrival at the destination station on your ticket.',
+  'El porcentaje lo calcula Radar España.': 'The percentage is calculated by Radar España.',
   'No se han podido cargar los trenes ahora. Prueba dentro de un rato.': 'The trains could not be loaded right now. Try again in a while.',
 };

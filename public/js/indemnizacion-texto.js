@@ -1,6 +1,7 @@
-// Lo que devuelve Renfe por un retraso (server/domain/indemnizacion.js), en palabras: para la ficha de un tren (map.js)
-// y para la página que lo explica (indemnizacion.js). Siempre «si llega así»: lo que cuenta es el retraso al llegar a
-// la estación de destino del billete, y el radar sólo sabe el de ahora.
+// Lo que se podría pedir a Renfe por un retraso (server/domain/indemnizacion.js), en palabras: para la ficha de un tren
+// (map.js) y para la página que lo explica (indemnizacion.js). Siempre en condicional y «si llega así»: lo que cuenta es
+// el retraso al llegar a la estación de destino del billete, el radar sólo sabe el de ahora, y no sabe su causa (que
+// puede dejarlo fuera).
 import { PAGE_PATH } from '../../server/domain/indemnizacion.js';
 import { esc } from './format.js';
 import { lang, t } from './i18n.js';
@@ -8,20 +9,27 @@ import { lang, t } from './i18n.js';
 /** La página que lo explica, en el idioma de la web. */
 export const compensationPath = () => PAGE_PATH[lang()] ?? PAGE_PATH.es;
 
-/** En corto, lo que devolvería: «el 50 % del billete», «viaje gratis (Devolución Exprés)», «al menos el 25 % (mínimo de la UE)». */
+/**
+ * En corto, lo que se podría pedir: «el 50 % del billete», «viaje gratis (Devolución Exprés)», «al menos el 25 % (mínimo
+ * de la UE)» o «el 50 % del billete o un viaje gratis (Devolució Xpress)».
+ */
 export function shareText(c) {
-  const { reached: s, rule: r } = c;
+  const { reached: s, rule: r, alternative: alt } = c;
   if (s.free) return t('viaje gratis ({name})', { name: s.free });
-  return r.minimum ? t('al menos el {share} % (mínimo de la UE)', { share: s.share }) : t('el {share} % del billete', { share: s.share });
+  if (r.minimum) return t('al menos el {share} % (mínimo de la UE)', { share: s.share });
+  return alt ? t('el {share} % del billete o un viaje gratis ({name})', { share: s.share, name: alt.free }) : t('el {share} % del billete', { share: s.share });
 }
 
-/** La frase entera: «Si llega así a tu destino, Renfe devuelve el 50 % del billete (aprox.)». */
+/** La frase entera: «Si llega así a tu destino, podrías pedir a Renfe el 50 % del billete (aprox.; depende de la causa del retraso)». */
 export function compensationText(c) {
-  const { reached: s, rule: r } = c;
-  if (s.free) return t('Si llega así a tu destino, {who} da un viaje gratis ({name}, aprox.)', { who: r.who, name: s.free });
-  return r.minimum
-    ? t('Si llega así a tu destino, {who} devuelve al menos el {share} % del billete (mínimo de la UE, aprox.)', { who: r.who, share: s.share })
-    : t('Si llega así a tu destino, {who} devuelve el {share} % del billete (aprox.)', { who: r.who, share: s.share });
+  const { reached: s, rule: r, alternative: alt } = c;
+  if (s.free) return t('Si llega así a tu destino, podrías pedir a {who} un viaje gratis ({name}) (aprox.; depende de la causa del retraso)', { who: r.who, name: s.free });
+  if (r.minimum) {
+    return t('Si llega así a tu destino, podrías pedir a {who} al menos el {share} % del billete (mínimo de la UE; aprox.; depende de la causa del retraso)', { who: r.who, share: s.share });
+  }
+  return alt
+    ? t('Si llega así a tu destino, podrías pedir a {who} el {share} % del billete o, en su lugar, un viaje gratis ({name}) (aprox.; depende de la causa del retraso)', { who: r.who, share: s.share, name: alt.free })
+    : t('Si llega así a tu destino, podrías pedir a {who} el {share} % del billete (aprox.; depende de la causa del retraso)', { who: r.who, share: s.share });
 }
 
 /** El escalón siguiente: «con 91 min o más, el 100 %»; '' si no hay. */

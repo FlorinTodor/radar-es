@@ -121,18 +121,21 @@ test('vehículo: su retraso tal como lo publica su operador; la posición estima
   assert.deepEqual(estimated.details, ['Sin datos de retraso', 'Próxima parada: Zaragoza-Delicias', 'Posición estimada por su horario (aprox.)']);
 });
 
-test('vehículo: lo que devolvería Renfe si llega así, aproximado y en los dos idiomas; sólo con el retraso publicado', () => {
+test('vehículo: lo que podrías pedir a Renfe si llega así, en condicional, aproximado y en los dos idiomas; sólo con el retraso publicado', () => {
   const v = { id: 'renfe-ld:08058', source: 'renfe-ld', mode: 'av', operator: 'Renfe', service: 'Avant', line: 'Avant', label: '08058', lat: 41.0, lon: -4.1,
     delay: 20, origin: 'Valladolid-Campo Grande', destination: 'Madrid-Chamartín-Clara Campoamor', next: 'Segovia-Guiomar', fixTime: NOW - MIN };
-  assert.deepEqual(vehicleShare(v, { now: NOW }).details, ['Retraso: 20 min', 'Renfe devuelve el 50 % si llega así (aprox.)', 'Próxima parada: Segovia-Guiomar']);
-  assert.equal(vehicleShare(v, { now: NOW, lang: 'en' }).details[1], 'Renfe pays back 50% if it arrives like this (approx.)');
-  assert.equal(vehicleShare({ ...v, service: 'Trencelta', line: 'Trencelta', delay: 65 }, { now: NOW }).details[1], 'Renfe devuelve al menos el 25 % si llega así (aprox.)');
+  assert.deepEqual(vehicleShare(v, { now: NOW }).details,
+    ['Retraso: 20 min', 'Si llega así, podrías pedir a Renfe el 50 % (aprox.; según la causa del retraso)', 'Próxima parada: Segovia-Guiomar']);
+  assert.equal(vehicleShare(v, { now: NOW, lang: 'en' }).details[1], 'If it arrives like this, you could claim 50% from Renfe (approx.; depends on the cause of the delay)');
+  assert.equal(vehicleShare({ ...v, service: 'Trencelta', line: 'Trencelta', delay: 65 }, { now: NOW }).details[1],
+    'Si llega así, podrías pedir a Renfe al menos el 25 % (aprox.; según la causa del retraso)');
   const rodalies = { ...v, id: 'renfe-c:5113R23456R2', source: 'renfe-cercanias', mode: 'cercanias', service: 'Rodalies', line: 'R2', delay: 17 };
-  assert.equal(vehicleShare(rodalies, { now: NOW }).details[1], 'Rodalies da un viaje gratis si llega así (aprox.)');
-  assert.equal(vehicleShare(rodalies, { now: NOW, lang: 'en' }).details[1], 'Rodalies gives a free trip if it arrives like this (approx.)');
+  assert.equal(vehicleShare(rodalies, { now: NOW }).details[1], 'Si llega así, podrías pedir a Rodalies un viaje gratis (aprox.; según la causa del retraso)');
+  assert.equal(vehicleShare(rodalies, { now: NOW, lang: 'en' }).details[1], 'If it arrives like this, you could claim a free trip from Rodalies (approx.; depends on the cause of the delay)');
+  assert.equal(vehicleShare({ ...rodalies, delay: 40 }, { now: NOW }).details[1], 'Si llega así, podrías pedir a Rodalies el 50 % o un viaje gratis (aprox.; según la causa del retraso)');
   // Sin escalón, estimado o de un autobús de Renfe: nada que devolver.
   assert.deepEqual(vehicleShare({ ...v, delay: 12 }, { now: NOW }).details, ['Retraso: 12 min', 'Próxima parada: Segovia-Guiomar']);
-  assert.doesNotMatch(vehicleShare({ ...v, estimated: true }, { now: NOW }).details.join(' '), /devuelve/);
+  assert.doesNotMatch(vehicleShare({ ...v, estimated: true }, { now: NOW }).details.join(' '), /podrías pedir/);
   assert.doesNotMatch(vehicleShare({ ...rodalies, mode: 'bus', service: 'Autobús de Renfe' }, { now: NOW }).details.join(' '), /viaje gratis/);
 });
 

@@ -10,7 +10,7 @@
 // comprobado él mismo, con su hora: si una incidencia ya no sale en el directo, «ya no está en el directo del radar»,
 // nunca «ha terminado» ni «su fuente la ha retirado» (puede que la fuente esté caída, y los terremotos salen del
 // directo a los dos días aunque sigan en el catálogo del IGN). Lo calculado por el radar (la posición estimada de un
-// vehículo por su horario, o lo que devolvería Renfe si un tren llegara así a su destino) va como aproximado.
+// vehículo por su horario, o lo que se podría pedir a Renfe si un tren llegara así a su destino) va como aproximado.
 import { serverTextEn } from './en-servidor.js';
 import { compensationFor } from './indemnizacion.js';
 import { modeInfo } from './modos.js';
@@ -67,9 +67,14 @@ const EN = {
   'Retraso: {n} min': 'Delay: {n} min', 'En hora': 'On time', 'Adelantado {n} min': '{n} min early', 'Con retraso': 'Delayed',
   'Sin datos de retraso': 'No delay data',
   'Posición estimada por su horario (aprox.)': 'Position estimated from its timetable (approx.)',
-  '{who} devuelve el {share} % si llega así (aprox.)': '{who} pays back {share}% if it arrives like this (approx.)',
-  '{who} devuelve al menos el {share} % si llega así (aprox.)': '{who} pays back at least {share}% if it arrives like this (approx.)',
-  '{who} da un viaje gratis si llega así (aprox.)': '{who} gives a free trip if it arrives like this (approx.)',
+  'Si llega así, podrías pedir a {who} el {share} % (aprox.; según la causa del retraso)':
+    'If it arrives like this, you could claim {share}% from {who} (approx.; depends on the cause of the delay)',
+  'Si llega así, podrías pedir a {who} al menos el {share} % (aprox.; según la causa del retraso)':
+    'If it arrives like this, you could claim at least {share}% from {who} (approx.; depends on the cause of the delay)',
+  'Si llega así, podrías pedir a {who} un viaje gratis (aprox.; según la causa del retraso)':
+    'If it arrives like this, you could claim a free trip from {who} (approx.; depends on the cause of the delay)',
+  'Si llega así, podrías pedir a {who} el {share} % o un viaje gratis (aprox.; según la causa del retraso)':
+    'If it arrives like this, you could claim {share}% or a free trip from {who} (approx.; depends on the cause of the delay)',
   'Próxima parada: {stop}': 'Next stop: {stop}', 'Parado en {stop}': 'Stopped at {stop}',
   'En circulación · comprobado: {when}': 'Running · checked: {when}',
   'Estación': 'Station', 'Estación de {network}': '{network} station', 'Parada': 'Stop',
@@ -328,12 +333,15 @@ export function vehicleShare(v, { now, lang = 'es', credit = null }) {
   });
 }
 
-/** Lo que devolvería Renfe si el tren llega así a su destino (domain/indemnizacion.js), en corto; null si nada. */
+/** Lo que se podría pedir a Renfe si el tren llega así a su destino (domain/indemnizacion.js), en corto; null si nada. */
 function refundText(c, lang) {
   if (!c) return null;
-  const { reached: s, rule: r } = c;
-  if (s.free) return say(lang, '{who} da un viaje gratis si llega así (aprox.)', { who: r.who });
-  return say(lang, r.minimum ? '{who} devuelve al menos el {share} % si llega así (aprox.)' : '{who} devuelve el {share} % si llega así (aprox.)', { who: r.who, share: s.share });
+  const { reached: s, rule: r, alternative: alt } = c;
+  if (s.free) return say(lang, 'Si llega así, podrías pedir a {who} un viaje gratis (aprox.; según la causa del retraso)', { who: r.who });
+  const text = r.minimum ? 'Si llega así, podrías pedir a {who} al menos el {share} % (aprox.; según la causa del retraso)'
+    : alt ? 'Si llega así, podrías pedir a {who} el {share} % o un viaje gratis (aprox.; según la causa del retraso)'
+      : 'Si llega así, podrías pedir a {who} el {share} % (aprox.; según la causa del retraso)';
+  return say(lang, text, { who: r.who, share: s.share });
 }
 
 /**

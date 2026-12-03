@@ -90,7 +90,7 @@ test('hechos: cancelación, retraso desde el umbral (y por escalones), aviso de 
   assert.deepEqual(facts.get(AVANT).map((f) => [f.kind, f.id]), [['cancelado', cancelled.id], ['retraso', 'renfe-ld:08058|retraso|0']]);
   // Un Avant con más de 15 min: lo que devolvería Renfe si llega así (sin la web, sin enlace).
   assert.equal(facts.get(AVANT)[1].text, 'Avant 08058 va con 22 min de retraso (de Valladolid-Campo Grande a Madrid-Chamartín-Clara Campoamor). Próxima parada: Segovia-Guiomar.'
-    + ' Si llega así a tu destino, Renfe devuelve el 50 % del billete (aprox.).');
+    + ' Si llega así a tu destino, podrías pedir a Renfe el 50 % del billete (aprox.; depende de la causa del retraso).');
   assert.equal(facts.get(AVANT)[1].credit, 'Origen de los datos: Renfe Operadora');
   assert.deepEqual(facts.get(C4A).map((f) => f.kind), ['cancelado', 'aviso'], 'en una línea: sus cancelaciones y los avisos; no los retrasos de cada tren');
   assert.equal(facts.get(EMT27), undefined, 'un autobús sin retraso publicado: nada');
@@ -103,18 +103,21 @@ test('hechos: cancelación, retraso desde el umbral (y por escalones), aviso de 
   assert.deepEqual(worse.get(AVANT).filter((f) => f.silent).map((f) => f.id), ['renfe-ld:08058|retraso|0'], 'el escalón de debajo, callado');
 });
 
-test('retraso: lo que devolvería Renfe si llega así, con el enlace a su página en el idioma del chat; sólo trenes de Renfe y desde su escalón', () => {
+test('retraso: lo que podrías pedir a Renfe si llega así, con el enlace a su página en el idioma del chat; sólo trenes de Renfe y desde su escalón', () => {
   const avant = vehicles[0];
   const textOf = (v, more = {}) => collectFacts({ keys: [AVANT], vehicles: [v], now: NOW, webUrl: 'https://radarespana.es', ...more }).get(AVANT)
     ?.find((f) => !f.silent)?.text;
-  assert.match(textOf(avant), /Próxima parada: Segovia-Guiomar\. Si llega así a tu destino, Renfe devuelve el 50 % del billete \(aprox\.\): https:\/\/radarespana\.es\/indemnizacion-por-retraso$/);
-  assert.match(textOf({ ...avant, delay: 31 }), /Renfe devuelve el 100 % del billete \(aprox\.\): /);
-  assert.match(textOf({ ...avant, service: 'Trencelta', line: 'Trencelta', delay: 62 }), /Renfe devuelve al menos el 25 % del billete \(mínimo de la UE, aprox\.\): /);
-  assert.match(textOf({ ...avant, service: 'Rodalies', line: 'R2', mode: 'cercanias', source: 'renfe-cercanias', delay: 17 }),
-    /Rodalies da un viaje gratis \(Devolució Xpress, aprox\.\): /);
+  assert.match(textOf(avant), /Próxima parada: Segovia-Guiomar\. Si llega así a tu destino, podrías pedir a Renfe el 50 % del billete \(aprox\.; depende de la causa del retraso\): https:\/\/radarespana\.es\/indemnizacion-por-retraso$/);
+  assert.match(textOf({ ...avant, delay: 31 }), /podrías pedir a Renfe el 100 % del billete \(aprox\.; depende de la causa del retraso\): /);
+  assert.match(textOf({ ...avant, service: 'Trencelta', line: 'Trencelta', delay: 62 }),
+    /podrías pedir a Renfe al menos el 25 % del billete \(mínimo de la UE; aprox\.; depende de la causa del retraso\): /);
+  const rodalies = { ...avant, service: 'Rodalies', line: 'R2', mode: 'cercanias', source: 'renfe-cercanias' };
+  assert.match(textOf({ ...rodalies, delay: 17 }), /podrías pedir a Rodalies un viaje gratis \(Devolució Xpress\) \(aprox\.; depende de la causa del retraso\): /);
+  // Con más de 30 min, el dinero o el viaje gratis: una cosa u otra.
+  assert.match(textOf({ ...rodalies, delay: 40 }), /podrías pedir a Rodalies el 50 % del billete o, en su lugar, un viaje gratis \(Devolució Xpress\) \(aprox/);
   // En inglés, en inglés y con su página en inglés.
   assert.match(textOf(avant, { tr: translator('en') }),
-    /is running 22 min late .* If it reaches your destination like this, Renfe pays back 50% of the fare \(approx\.\): https:\/\/radarespana\.es\/en\/delay-compensation$/);
+    /is running 22 min late .* If it reaches your destination like this, you could claim 50% of the fare from Renfe \(approx\.; depends on the cause of the delay\): https:\/\/radarespana\.es\/en\/delay-compensation$/);
   // Sin escalón (un AVE con 22 min), estimado o de otro operador: sólo el retraso.
   for (const v of [{ ...avant, service: 'AVE', line: 'AVE' }, { ...avant, estimated: true }, { ...avant, operator: 'Iryo', source: 'iryo' }]) {
     assert.doesNotMatch(textOf(v), /Si llega así/);

@@ -170,18 +170,22 @@ function routeOf(v, { t }) {
 }
 
 /**
- * Lo que devolvería Renfe si el tren llegara así al destino de quien lo sigue (domain/indemnizacion.js), con el enlace
- * a la página que lo explica (al final: un punto detrás de la dirección se colaría en el enlace); '' si nada.
+ * Lo que se podría pedir a Renfe si el tren llegara así al destino de quien lo sigue (domain/indemnizacion.js), en
+ * condicional (depende de la causa del retraso), con el enlace a la página que lo explica (al final: un punto detrás de
+ * la dirección se colaría en el enlace); '' si nada.
  */
 function compensationLine(v, { t, lang }, webUrl) {
   const c = compensationFor(v);
   if (!c) return '';
-  const { reached: s, rule: r } = c;
-  const text = s.free
-    ? t('Si llega así a tu destino, {who} da un viaje gratis ({name}, aprox.)', { who: r.who, name: s.free })
-    : r.minimum
-      ? t('Si llega así a tu destino, {who} devuelve al menos el {share} % del billete (mínimo de la UE, aprox.)', { who: r.who, share: s.share })
-      : t('Si llega así a tu destino, {who} devuelve el {share} % del billete (aprox.)', { who: r.who, share: s.share });
+  const { reached: s, rule: r, alternative: alt } = c;
+  let text;
+  if (s.free) text = t('Si llega así a tu destino, podrías pedir a {who} un viaje gratis ({name}) (aprox.; depende de la causa del retraso)', { who: r.who, name: s.free });
+  else if (r.minimum) {
+    text = t('Si llega así a tu destino, podrías pedir a {who} al menos el {share} % del billete (mínimo de la UE; aprox.; depende de la causa del retraso)', { who: r.who, share: s.share });
+  } else if (alt) {
+    text = t('Si llega así a tu destino, podrías pedir a {who} el {share} % del billete o, en su lugar, un viaje gratis ({name}) (aprox.; depende de la causa del retraso)',
+      { who: r.who, share: s.share, name: alt.free });
+  } else text = t('Si llega así a tu destino, podrías pedir a {who} el {share} % del billete (aprox.; depende de la causa del retraso)', { who: r.who, share: s.share });
   return webUrl ? `${text}: ${pageUrl(webUrl, lang)}` : `${text}.`;
 }
 

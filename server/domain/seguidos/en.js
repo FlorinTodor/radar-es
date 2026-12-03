@@ -225,12 +225,14 @@ export const EN = {
   'hacia {destination}': 'towards {destination}',
   'Próxima parada: {stop}.': 'Next stop: {stop}.',
   '{name} va con {n} min de retraso': '{name} is running {n} min late',
-  'Si llega así a tu destino, {who} devuelve el {share} % del billete (aprox.)':
-    'If it reaches your destination like this, {who} pays back {share}% of the fare (approx.)',
-  'Si llega así a tu destino, {who} devuelve al menos el {share} % del billete (mínimo de la UE, aprox.)':
-    'If it reaches your destination like this, {who} pays back at least {share}% of the fare (EU minimum, approx.)',
-  'Si llega así a tu destino, {who} da un viaje gratis ({name}, aprox.)':
-    'If it reaches your destination like this, {who} gives you a free trip ({name}, approx.)',
+  'Si llega así a tu destino, podrías pedir a {who} el {share} % del billete (aprox.; depende de la causa del retraso)':
+    'If it reaches your destination like this, you could claim {share}% of the fare from {who} (approx.; depends on the cause of the delay)',
+  'Si llega así a tu destino, podrías pedir a {who} al menos el {share} % del billete (mínimo de la UE; aprox.; depende de la causa del retraso)':
+    'If it reaches your destination like this, you could claim at least {share}% of the fare from {who} (EU minimum; approx.; depends on the cause of the delay)',
+  'Si llega así a tu destino, podrías pedir a {who} un viaje gratis ({name}) (aprox.; depende de la causa del retraso)':
+    'If it reaches your destination like this, you could claim a free trip ({name}) from {who} (approx.; depends on the cause of the delay)',
+  'Si llega así a tu destino, podrías pedir a {who} el {share} % del billete o, en su lugar, un viaje gratis ({name}) (aprox.; depende de la causa del retraso)':
+    'If it reaches your destination like this, you could claim {share}% of the fare from {who} or, instead, a free trip ({name}) (approx.; depends on the cause of the delay)',
   'desde {when}': 'from {when}',
   'hasta {when}': 'until {when}',
   'Emitido el {when}.': 'Issued {when}.',

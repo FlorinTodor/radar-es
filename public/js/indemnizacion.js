@@ -12,6 +12,11 @@ import { nextStepText, shareText } from './indemnizacion-texto.js';
 export const REFRESH_MS = 60_000;
 /** Cuántos trenes se enseñan como mucho. */
 export const MAX_SHOWN = 50;
+/**
+ * La atribución de los retrasos, tal cual en los dos idiomas (como las demás atribuciones de la web): los datos son de
+ * Renfe (CC BY 4.0) y el porcentaje lo calcula el radar con ellos.
+ */
+export const RENFE_CREDIT = 'Origen de los datos: Renfe Operadora (CC BY 4.0; datos modificados).';
 
 /** Los trenes que llegarían a un escalón, con lo que les correspondería: del que más retraso lleva al que menos. */
 export function compensationRows(vehicles) {
@@ -31,7 +36,8 @@ export function liveListHtml(vehicles, { generatedAt = null, max = MAX_SHOWN, la
   const at = Number.isFinite(generatedAt)
     ? ` ${t('Actualizado a las {time}.', { time: new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid', hourCycle: 'h23' }).format(generatedAt) })}`
     : '';
-  if (!rows.length) return `<p class="muted">${esc(t('Ahora mismo ningún tren de Renfe lleva retraso suficiente para llegar a un escalón.'))}${esc(at)}</p>`;
+  const credit = `<p class="muted">${esc(RENFE_CREDIT)} ${esc(t('El porcentaje lo calcula Radar España.'))}${esc(at)}</p>`;
+  if (!rows.length) return `<p class="muted">${esc(t('Ahora mismo ningún tren de Renfe lleva retraso suficiente para llegar a un escalón.'))}</p>${credit}`;
   const items = rows.slice(0, max).map(({ v, c }) => {
     const href = sharePath('vehiculo', v.id);
     const name = esc(vehicleTitle(v) || v.id);
@@ -42,10 +48,11 @@ export function liveListHtml(vehicles, { generatedAt = null, max = MAX_SHOWN, la
       + `${next ? ` <span class="muted">(${esc(next)})</span>` : ''}</li>`;
   });
   const more = rows.length - items.length;
-  return `<p>${esc(tn('{n} tren llegaría a un escalón si llegara así a su destino.', '{n} trenes llegarían a un escalón si llegaran así a su destino.', rows.length))}${esc(at)}</p>`
+  return `<p>${esc(tn('{n} tren llegaría a un escalón si llegara así a su destino.', '{n} trenes llegarían a un escalón si llegaran así a su destino.', rows.length))}`
+    + ` ${esc(t('Lo que podrías pedir es aproximado: depende de la causa del retraso y del retraso al llegar a la estación de destino de tu billete.'))}</p>`
     + `<ul class="comp-list">${items.join('')}</ul>`
     + (more > 0 ? `<p class="muted">${esc(t('…y {n} más.', { n: more }))}</p>` : '')
-    + `<p class="muted">${esc(t('Retrasos publicados por Renfe. Lo que corresponde es aproximado: cuenta el retraso al llegar a la estación de destino de tu billete.'))}</p>`;
+    + credit;
 }
 
 // ---------- En la página ----------
