@@ -4,7 +4,10 @@ Quien escribe al bot puede seguir cualquier vehículo que publique el radar (un 
 tranvía y los tipos que se añadan), su línea, una estación, una provincia o una carretera. El bot le avisa:
 
 - si lo que sigue se cancela o se le suprimen paradas;
-- si va con 15 minutos o más de retraso, y otra vez cada 15 minutos más (cuando empeora; si recupera, no);
+- si va con 15 minutos o más de retraso, y otra vez cada 15 minutos más (cuando empeora; si recupera, no). Si es un
+  tren de Renfe y su retraso ya llega a un escalón de indemnización, el aviso añade, en condicional y aproximado, lo
+  que se podría pedir (el porcentaje del billete o el viaje gratis de Valencia y Rodalies) y el enlace a la página
+  que lo explica, en el idioma del chat (ver [`indemnizaciones.md`](indemnizaciones.md));
 - si su operador deja de publicar sus datos (trenes «sin datos»);
 - de los avisos del operador sobre su línea;
 - en una estación, de los trenes cancelados o sin datos que pasan por ella y de los avisos de Renfe de la estación

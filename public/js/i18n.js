@@ -81,7 +81,10 @@ export function tx(text, source = null) {
 }
 let { PATTERNS: serverPatterns = [], VERBATIM_SOURCES: verbatimSources = new Set() } = dict ? await import('./i18n/en-servidor.js') : {};
 
-/** Sólo para los tests: pinta en otro idioma sin navegador. */
+/**
+ * Pinta en otro idioma: en los tests, sin navegador, y en las páginas escritas en un idioma fijo cuya parte en directo
+ * va en el de la página (indemnizacion.js).
+ */
 export async function useLang(l) {
   current = LANGS.includes(l) ? l : 'es';
   dict = current === 'en' ? (await import('./i18n/en.js')).EN : null;

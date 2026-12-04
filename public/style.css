@@ -293,6 +293,8 @@ html.i18n-wait body { visibility: hidden; animation: i18n-show 0s 2.5s forwards;
 .pop dt { color: var(--muted); }
 .pop dd { margin: 0; min-width: 0; overflow-wrap: anywhere; } /* las direcciones largas de un aviso no ensanchan la ficha */
 .pop .note { margin-top: 8px; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+/* Lo que devolvería Renfe si el tren llega así (indemnizacion-texto.js): que cuenta el retraso al llegar, debajo. */
+.pop .comp-note { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
 /* «Avísame por Telegram» (avisar.js): botón grande en azul Telegram arriba de la ficha, para que se vea sin
    buscarlo. El azul es más oscuro que el de la marca (#2aabee) para que el texto blanco se lea bien (4,6:1); el
    de la marca queda en el borde y el brillo. */
@@ -422,6 +424,9 @@ body.doc { overflow: auto; display: block; }
 .doc-body .lead { font-size: 16px; color: var(--ink); }
 .doc-body .cta { margin: 28px 0 8px; }
 .doc-body a.btn { display: inline-block; color: #0d0d0d; text-decoration: none; }
+/* Indemnización por retraso (/indemnizacion-por-retraso): las citas de la ley y la lista de trenes en directo. */
+.doc-body blockquote { margin: 10px 0; padding: 4px 0 4px 14px; border-left: 3px solid var(--border); color: var(--ink); }
+.doc-body .comp-list { padding-left: 18px; }
 .doc-foot { max-width: 980px; margin: 0 auto; padding: 16px 16px 40px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.8; color: var(--muted); }
 .doc-foot a { color: var(--ink-2); }
 .doc-foot .credit { margin: 6px 0 0; }

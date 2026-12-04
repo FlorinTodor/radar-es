@@ -8,6 +8,8 @@ import { modeNoun } from '../../server/domain/modos.js';
 import { punctualitySlot } from './puntualidad.js';
 import { telegramFollow, telegramRoad } from './avisar.js';
 import { shareButton } from './compartir.js';
+import { compensationFor } from '../../server/domain/indemnizacion.js';
+import { compensationHtml } from './indemnizacion-texto.js';
 import { locale, t, tn, tx } from './i18n.js';
 
 const STYLE = 'https://tiles.openfreemap.org/styles/dark';
@@ -1442,10 +1444,13 @@ function vehicleDetail(v, onRoute = false, stops = null) {
   // va pegada a esa estación para que no se lea como la vía por la que circula.
   const via = v.platform ? ` · ${t('vía {platform}', { platform: v.platform })}` : '';
   const nextIn = v.nextEta ? ` (${fmtLocalHour(v.nextEta)})` : v.nextInMinutes !== undefined && v.nextInMinutes !== null ? ` (${t('en {n} min', { n: v.nextInMinutes })})` : '';
+  // Lo que devolvería Renfe si llegara así a su destino: sólo si el retraso que publica ya llega a un escalón.
+  const compensation = compensationFor(v);
   const rows = [
     [t('Tipo'), MODE_LABEL[v.mode] ?? v.mode],
     (v.origin || v.destination) && [t('Recorrido'), `${v.origin ?? '?'} → ${v.destination ?? '?'}`],
     [t('Retraso'), fmtDelay(v)],
+    compensation && [t('Indemnización'), { html: compensationHtml(compensation) }],
     v.current && [v.stopped ? t('Parado en') : v.mode === 'bus' ? t('Última parada') : t('Última estación'), `${v.current}${v.stopped ? via : ''}`],
     // El operador lo da parado en una estación lejos de su posición: la del mapa no está al día.
     v.farFromStop && v.current && [t('Posición'), t('{who} la da a {km} km de {stop}: puede que no esté al día', {
