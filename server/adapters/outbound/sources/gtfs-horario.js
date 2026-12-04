@@ -94,19 +94,18 @@ function tripFollow(trip, stops, { operator, line, label, numbered, realtime, of
 
 /**
  * La parada del horario de la que habla una actualización: por su parada (stopId) y, si el viaje pasa más de una vez
- * por ella, la de su número (stopSequence) o la más cercana; sin parada, por su número. El número solo no basta: AMB
- * numera 1 la parada de salida de los viajes que aún no han salido, que en su horario es la 0 (y así se comparaba su
- * hora con la de la parada siguiente).
+ * por ella, la de su número (stopSequence) o la más cercana; sin parada, o si no está en el horario, por su número.
+ * El número solo no basta: AMB numera 1 la parada de salida de los viajes que aún no han salido, que en su horario es
+ * la 0 (y así se comparaba su hora con la de la parada siguiente).
  */
 function stopOfUpdate(u, stops) {
-  if (u.stopId === undefined) return u.stopSequence === undefined ? undefined : stops.find((s) => s.seq === u.stopSequence);
   let best;
   for (const s of stops) {
-    if (s.stopId !== u.stopId) continue;
+    if (u.stopId === undefined || s.stopId !== u.stopId) continue;
     if (u.stopSequence === undefined || s.seq === u.stopSequence) return s;
     if (!best || Math.abs(s.seq - u.stopSequence) < Math.abs(best.seq - u.stopSequence)) best = s;
   }
-  return best;
+  return best ?? (u.stopSequence === undefined ? undefined : stops.find((s) => s.seq === u.stopSequence));
 }
 
 /**

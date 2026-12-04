@@ -71,8 +71,12 @@ test('sin nada de lo que sacar un retraso (sólo paradas suprimidas): no se sabe
   assert.equal(got.T5, null);
 });
 
-test('sin parada, por su número', async (t) => {
+test('sin parada, o con una que no está en el horario, por su número', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: NOW });
-  const got = await delays([update('T5', [{ stopSequence: 1, arrival: { time: at('12:13:00') } }])]);
+  const got = await delays([
+    update('T5', [{ stopSequence: 1, arrival: { time: at('12:13:00') } }]),
+    update('T3', [{ stopSequence: 1, stopId: 'Z', arrival: { time: at('12:17:00') } }]),
+  ]);
   assert.equal(got.T5, 3);
+  assert.equal(got.T3, 2);
 });
