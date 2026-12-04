@@ -638,6 +638,12 @@ atribución. Con ellas, las 550 pruebas del proyecto pasaron tres veces en local
   datos abiertos no da otra dirección para sus notas de prensa. Tampoco se esquiva: la fuente está en
   pausa y se pide acceso ([`docs/solicitudes/`](docs/solicitudes/)). Mientras tanto, de Madrid no salen
   planes de emergencia ni cortes de luz oficiales.
+- **Retraso de Euskotren**: su tiempo real solo da el retraso de una parte de sus trenes (12 de 317 el
+  4-12-2026); de los demás da la hora del horario, que no es una medida. Esos trenes salen donde dice su
+  horario, sin retraso, y no cuentan para la puntualidad. Hasta el 4-12-2026 se contaban como puntuales,
+  así que lo guardado de la puntualidad de Euskotren se borró ese día y sus líneas empiezan de cero.
+- **Puntualidad de AMB**: sus líneas salen con muchas lecturas de 5 minutos o más de retraso, porque así
+  lo dice su tiempo real comparado con su horario del NAP; no se ha podido contrastar con otra fuente.
 - **Metro de Madrid**: solo publica tiempos de llegada, y su horario del NAP caducó en mayo de 2026;
   sin un horario vigente no se pueden estimar sus posiciones. Metro Ligero, Metrovalencia, Granada
   y Zaragoza ya salen con posición estimada.
