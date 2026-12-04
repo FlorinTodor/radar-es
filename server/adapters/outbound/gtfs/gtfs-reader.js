@@ -9,8 +9,8 @@ const CHUNK_BYTES = 1 << 20;
 
 /**
  * Tope de lo que se descomprime de un GTFS en una misma lectura, sumando todas las llamadas a openGtfs
- * que comparten presupuesto: parseSchedule hace tres y guarda ficheros de la primera mientras hace las
- * otras, y los trazados y las estaciones de una red, dos. Sin él, un ZIP de ~1 MB se inflaba a más de
+ * (y a csvColumnsStreamed con `budget`) que comparten presupuesto: parseSchedule descomprime los ficheros
+ * pequeños y lee por trozos stop_times.txt y shapes.txt, y los trazados y las estaciones de una red, dos. Sin él, un ZIP de ~1 MB se inflaba a más de
  * 1 GB y el contenedor (1 GB) caía en cada arranque mientras la copia siguiera en data/cache.
  * El mayor GTFS real entero es el de Cercanías (292 MB descomprimidos en noviembre de 2026, 316 MB
  * semanas antes), y lo más que se lee de verdad en una lectura son 91 MB (el horario de Villavesas):
@@ -119,15 +119,28 @@ function withData(zip, e) {
  * el stop_times de Cercanías son 290 MB y así sólo hay un trozo en memoria. Entre trozo y trozo el
  * hilo queda libre. Los ZIP64 no se pueden leer así (da error).
  *   for await (const [tripId, stopId] of csvColumnsStreamed(zip, 'stop_times.txt', ['trip_id', 'stop_id'])) …
+ * - Con `budget` (gtfsBudget), lo que declara el fichero cuenta en el tope de la lectura, como en openGtfs,
+ *   y tampoco puede dar más de lo que declara. Sin él, el tope es de 512 MB.
+ * - Con `optional`, un fichero que no está en el ZIP no da ninguna fila (sin él, error).
  * @param {Uint8Array} zipBytes
  * @param {string} name
  * @param {string[]} fields
+ * @param {{ budget?: { left: number }, optional?: boolean }} [options]
  * @returns {AsyncGenerator<string[]>}
  */
-export async function* csvColumnsStreamed(zipBytes, name, fields) {
+export async function* csvColumnsStreamed(zipBytes, name, fields, { budget = null, optional = false } = {}) {
   const zip = Buffer.from(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
-  const entry = centralDirectory(zip)?.find((e) => e.name === name);
-  if (!entry) throw new Error(`${name}: no está en el ZIP (o es un ZIP64)`);
+  const entries = centralDirectory(zip);
+  const entry = entries?.find((e) => e.name === name);
+  if (!entry) {
+    if (entries && optional) return;
+    throw new Error(`${name}: no está en el ZIP (o es un ZIP64)`);
+  }
+  const declared = entry.method === 0 ? entry.size : entry.usize;
+  if (budget) {
+    if (declared > budget.left) throw new Error(`${name}: el GTFS pasa del tope de ${MAX_GTFS_BYTES / 1048576} MB descomprimidos por lectura`);
+    budget.left -= declared;
+  }
   const { data, method } = withData(zip, entry);
   const state = { pick: () => fields };
   const decoder = new TextDecoder('utf-8');
@@ -136,6 +149,7 @@ export async function* csvColumnsStreamed(zipBytes, name, fields) {
   for await (const chunk of method === 0 ? slices(data, CHUNK_BYTES) : data.length ? inflating(data) : []) {
     total += chunk.length;
     if (total > MAX_CHUNK) throw new Error(`${name}: pasa de 512 MB descomprimido`);
+    if (budget && total > declared) throw new Error(`${name}: da más de lo que declara el ZIP (${declared} bytes)`);
     const text = rest + decoder.decode(chunk, { stream: true });
     const cut = text.lastIndexOf('\n') + 1;
     rest = text.slice(cut);
