@@ -13,7 +13,7 @@ corchetes, revisa el texto y preséntalos por la vía indicada en cada uno.
 | 6 | Comunidades sin canal de avisos de emergencias (Extremadura, Aragón, Navarra, Comunitat Valenciana, Ceuta y Melilla), los 112 de Asturias y Galicia, y el RSS de las noticias del Principado de Asturias | Que publiquen en abierto, con licencia, los planes activados y los cortes de luz, o que autoricen reutilizarlos; a Asturias, que active el RSS de su lista de noticias | Correo o registro de cada organismo (tabla del borrador) |
 | 7 | e-distribución (Endesa) | Autorización para reutilizar sus incidencias del suministro (los cortes por barrio) | Canal de contacto de su aviso legal o formulario corporativo |
 | 8 | Comunidad de Madrid (portal comunidad.madrid) | Que su web deje leer el RSS «Últimas noticias» desde el servidor de Radar España, que hoy recibe un error en cualquier página | Formulario de contacto del portal o el 012 (atención a la ciudadanía) |
-| 9 | Ayuntamiento de Madrid (datos.madrid.es) | Confirmar el uso del RSS de su conjunto «Notas de prensa» (CC BY 4.0), cuya ruta prohíbe su robots.txt | Formulario de contacto de datos.madrid.es |
+| 9 | Ayuntamiento de Madrid (datos.madrid.es) | Que su web deje leer el RSS de su conjunto «Notas de prensa» (CC BY 4.0), que desde el 18-11-2026 responde «Access Denied» a todo lo que no sea un navegador, y confirmar su uso, ya que su robots.txt prohíbe esa ruta | Formulario de contacto de datos.madrid.es |
 | 10 | Govern de les Illes Balears (dades obertes) | Confirmar el uso del RSS de la sala de prensa (CC BY), cuya ruta prohíbe su robots.txt; pendiente desde el 2-11-2026 | Correo a dadesobertes@caib.es |
 
 ## Antes de enviar

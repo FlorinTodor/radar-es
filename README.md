@@ -319,7 +319,7 @@ Todas son públicas. Las marcadas con 🔑 necesitan una clave gratuita: casi to
 | Gobierno de Cantabria (RSS de notas de prensa, CC BY 3.0 ES) | planes de emergencia con nombre (PLATERCANT…) y cortes de luz; solo el día, sin hora | 15 min |
 | Xunta de Galicia (RSS de notas de prensa: Emergencias y todas) | PLATERGA, alertas por nivel por provincia y cortes de luz | 10 min |
 | Gobierno Vasco (RSS de noticias de Seguridad en Irekia, Open Data Euskadi, CC BY 4.0) | planes de emergencia con nombre (LABI, ITSASERTZA…) por territorio histórico y cortes de luz | 15 min |
-| Ayuntamiento de Madrid (RSS de notas de prensa de su catálogo de datos abiertos, CC BY 4.0) | planes de emergencia de la ciudad (PEMAM, plan de emergencias invernales…) y cortes de luz | 15 min |
+| Ayuntamiento de Madrid (RSS de notas de prensa de su catálogo de datos abiertos, CC BY 4.0) | **en pausa**: su web no responde a nuestro servidor (ver *Pendiente y conocido*); planes de emergencia de la ciudad (PEMAM, plan de emergencias invernales…) y cortes de luz | 15 min |
 | Principado de Asturias (lista de noticias del Gobierno, CC BY 4.0; sin RSS) | planes de emergencia con nombre (PLATERPA, INFOPA…) y cortes de luz; solo el día, sin hora | 15 min |
 | CartoCiudad (IGN-CNIG, CC BY 4.0) | ubicación de los pueblos que citan esos avisos y municipio de los terremotos del EMSC en España (los del IGN ya traen su sitio) | al leerlos |
 
@@ -632,7 +632,12 @@ atribución. Con ellas, las 550 pruebas del proyecto pasaron tres veces en local
 - **Comunidad de Madrid (avisos de emergencia)**: su web responde con un error (404) a todo lo que el
   radar le pide desde nuestro servidor, también a la portada, aunque desde otras redes funciona. No se
   esquiva el bloqueo: la fuente está en pausa y se pide acceso ([`docs/solicitudes/`](docs/solicitudes/)).
-  No hay otro canal suyo; mientras tanto, de la ciudad de Madrid salen los avisos del Ayuntamiento.
+  No hay otro canal suyo.
+- **Ayuntamiento de Madrid (avisos de emergencia)**: desde el 18-11-2026 su web responde «Access Denied»
+  (403) a todo lo que no sea un navegador, desde cualquier red y también a la portada, y su catálogo de
+  datos abiertos no da otra dirección para sus notas de prensa. Tampoco se esquiva: la fuente está en
+  pausa y se pide acceso ([`docs/solicitudes/`](docs/solicitudes/)). Mientras tanto, de Madrid no salen
+  planes de emergencia ni cortes de luz oficiales.
 - **Metro de Madrid**: solo publica tiempos de llegada, y su horario del NAP caducó en mayo de 2026;
   sin un horario vigente no se pueden estimar sus posiciones. Metro Ligero, Metrovalencia, Granada
   y Zaragoza ya salen con posición estimada.
@@ -727,8 +732,8 @@ Lo que ya está en marcha en [radarespaña.es](https://radarespaña.es), por tem
   - las incidencias de tráfico de una fuente que lleva una hora sin responder.
 - Avisos oficiales de emergencias: planes de protección civil activados y cortes de luz que publican
   Canarias, Baleares, Cataluña, Andalucía, Castilla-La Mancha, La Rioja y Castilla y León, y los de las
-  notas de prensa de los gobiernos de Madrid, Murcia, Cantabria, Galicia, el País Vasco y Asturias y del
-  Ayuntamiento de Madrid. Su texto se
+  notas de prensa de los gobiernos de Murcia, Cantabria, Galicia, el País Vasco y Asturias (las de la
+  Comunidad y el Ayuntamiento de Madrid, en pausa). Su texto se
   cita tal cual, con la atribución de cada administración; se sitúan en el centro de su isla, pueblo,
   provincia o comunidad, y dejan de verse cuando se publica su fin. Los cortes de luz y los planes en
   alerta o emergencia dan alerta, y a igual gravedad los cortes de luz salen los primeros de la lista.
@@ -1258,7 +1263,7 @@ Ninguna por ahora.
   - avisos de las comunidades que no tienen un canal que se pueda leer con su licencia (Comunitat
     Valenciana, Aragón, Extremadura, Navarra, Ceuta y Melilla), los del 112 de Asturias y de Galicia
     (AXEGA) y un RSS de las noticias del Principado de Asturias: pedirles permiso o que lo publiquen
-    como datos abiertos; y el acceso a la web de la Comunidad de Madrid (borradores en
+    como datos abiertos; y el acceso a las webs de la Comunidad y del Ayuntamiento de Madrid (borradores en
     [docs/solicitudes](docs/solicitudes/README.md));
   - los cortes por barrio o por calle sólo los tienen las distribuidoras eléctricas, que no los
     publican con licencia de reutilización: pedir permiso a e-distribución, i-DE y UFD.
