@@ -178,6 +178,16 @@
  */
 
 /**
+ * El resumen de la puntualidad de cada mes cerrado (caso de uso monthly-punctuality y domain/puntualidad-mes.js), que
+ * sobrevive a reinicios y despliegues y a que la puntualidad de cada día deje de guardarse. Uno por mes; no se borran.
+ * @typedef {object} MonthStorePort
+ * @property {(month: string) => Promise<object|null>} load  El resumen guardado de ese mes («AAAA-MM»), o null.
+ * @property {(summary: { month: string }) => Promise<boolean>} save  Nunca rechaza: si no puede escribir, lo registra y
+ *   devuelve false (true si lo ha guardado).
+ * @property {() => Promise<string[]>} months  Los meses guardados, en orden.
+ */
+
+/**
  * Las incidencias que ya no salen en el directo, con lo que enseñaba su tarjeta y desde cuándo (caso de uso share), para
  * que su enlace compartido siga diciendo qué eran tras un reinicio o un despliegue. Como TrackStore: se escribe de golpe,
  * y en un relevo el servidor que arranca lee la última copia que dejó el otro.
@@ -278,6 +288,7 @@ export const PORT_MEMBERS = {
   DayStore: ['load', 'save', 'days'],
   TrackStore: ['load', 'save'],
   PunctualityStore: ['load', 'save'],
+  MonthStore: ['load', 'save', 'months'],
   EndedStore: ['load', 'save'],
   CardRenderer: ['available', 'render'],
   FollowStore: ['load', 'save'],

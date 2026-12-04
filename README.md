@@ -319,7 +319,7 @@ Todas son públicas. Las marcadas con 🔑 necesitan una clave gratuita: casi to
 | Gobierno de Cantabria (RSS de notas de prensa, CC BY 3.0 ES) | planes de emergencia con nombre (PLATERCANT…) y cortes de luz; solo el día, sin hora | 15 min |
 | Xunta de Galicia (RSS de notas de prensa: Emergencias y todas) | PLATERGA, alertas por nivel por provincia y cortes de luz | 10 min |
 | Gobierno Vasco (RSS de noticias de Seguridad en Irekia, Open Data Euskadi, CC BY 4.0) | planes de emergencia con nombre (LABI, ITSASERTZA…) por territorio histórico y cortes de luz | 15 min |
-| Ayuntamiento de Madrid (RSS de notas de prensa de su catálogo de datos abiertos, CC BY 4.0) | planes de emergencia de la ciudad (PEMAM, plan de emergencias invernales…) y cortes de luz | 15 min |
+| Ayuntamiento de Madrid (RSS de notas de prensa de su catálogo de datos abiertos, CC BY 4.0) | **en pausa**: su web no responde a nuestro servidor (ver *Pendiente y conocido*); planes de emergencia de la ciudad (PEMAM, plan de emergencias invernales…) y cortes de luz | 15 min |
 | Principado de Asturias (lista de noticias del Gobierno, CC BY 4.0; sin RSS) | planes de emergencia con nombre (PLATERPA, INFOPA…) y cortes de luz; solo el día, sin hora | 15 min |
 | CartoCiudad (IGN-CNIG, CC BY 4.0) | ubicación de los pueblos que citan esos avisos y municipio de los terremotos del EMSC en España (los del IGN ya traen su sitio) | al leerlos |
 
@@ -632,7 +632,18 @@ atribución. Con ellas, las 550 pruebas del proyecto pasaron tres veces en local
 - **Comunidad de Madrid (avisos de emergencia)**: su web responde con un error (404) a todo lo que el
   radar le pide desde nuestro servidor, también a la portada, aunque desde otras redes funciona. No se
   esquiva el bloqueo: la fuente está en pausa y se pide acceso ([`docs/solicitudes/`](docs/solicitudes/)).
-  No hay otro canal suyo; mientras tanto, de la ciudad de Madrid salen los avisos del Ayuntamiento.
+  No hay otro canal suyo.
+- **Ayuntamiento de Madrid (avisos de emergencia)**: desde el 18-11-2026 su web responde «Access Denied»
+  (403) a todo lo que no sea un navegador, desde cualquier red y también a la portada, y su catálogo de
+  datos abiertos no da otra dirección para sus notas de prensa. Tampoco se esquiva: la fuente está en
+  pausa y se pide acceso ([`docs/solicitudes/`](docs/solicitudes/)). Mientras tanto, de Madrid no salen
+  planes de emergencia ni cortes de luz oficiales.
+- **Retraso de Euskotren**: su tiempo real solo da el retraso de una parte de sus trenes (12 de 317 el
+  4-12-2026); de los demás da la hora del horario, que no es una medida. Esos trenes salen donde dice su
+  horario, sin retraso, y no cuentan para la puntualidad. Hasta el 4-12-2026 se contaban como puntuales,
+  así que lo guardado de la puntualidad de Euskotren se borró ese día y sus líneas empiezan de cero.
+- **Puntualidad de AMB**: sus líneas salen con muchas lecturas de 5 minutos o más de retraso, porque así
+  lo dice su tiempo real comparado con su horario del NAP; no se ha podido contrastar con otra fuente.
 - **Metro de Madrid**: solo publica tiempos de llegada, y su horario del NAP caducó en mayo de 2026;
   sin un horario vigente no se pueden estimar sus posiciones. Metro Ligero, Metrovalencia, Granada
   y Zaragoza ya salen con posición estimada.
@@ -680,6 +691,9 @@ Lo que ya está en marcha en [radarespaña.es](https://radarespaña.es), por tem
     en una, hacia la próxima.
 - Lo que le queda a cada vehículo empieza justo donde se ve en el mapa, también en el momento en que se
   recalcula su horario.
+- El retraso de los trenes de Euskotren y de los autobuses de AMB se compara con la parada que toca de su
+  horario. Un tren de Euskotren del que su tiempo real no da el retraso sale sin retraso conocido, en vez de
+  a su hora.
 - Trenes de Renfe de la red general: si Renfe aún da por próxima una estación que el tren ya ha pasado, lo
   que le queda sale desde el tren y no vuelve hacia atrás; uno que acaba de aparecer lleva su flecha hacia su
   próxima parada.
@@ -727,8 +741,8 @@ Lo que ya está en marcha en [radarespaña.es](https://radarespaña.es), por tem
   - las incidencias de tráfico de una fuente que lleva una hora sin responder.
 - Avisos oficiales de emergencias: planes de protección civil activados y cortes de luz que publican
   Canarias, Baleares, Cataluña, Andalucía, Castilla-La Mancha, La Rioja y Castilla y León, y los de las
-  notas de prensa de los gobiernos de Madrid, Murcia, Cantabria, Galicia, el País Vasco y Asturias y del
-  Ayuntamiento de Madrid. Su texto se
+  notas de prensa de los gobiernos de Murcia, Cantabria, Galicia, el País Vasco y Asturias (las de la
+  Comunidad y el Ayuntamiento de Madrid, en pausa). Su texto se
   cita tal cual, con la atribución de cada administración; se sitúan en el centro de su isla, pueblo,
   provincia o comunidad, y dejan de verse cuando se publica su fin. Los cortes de luz y los planes en
   alerta o emergencia dan alerta, y a igual gravedad los cortes de luz salen los primeros de la lista.
@@ -878,6 +892,11 @@ Lo que ya está en marcha en [radarespaña.es](https://radarespaña.es), por tem
   - la demanda de las islas no toma un dato vacío por 0 MW.
 
 **Interfaz**
+- [Explorar](https://radarespana.es/explorar): el botón «Explorar» de la barra del mapa lleva a una página con
+  todo lo que tiene Radar España además del mapa (la puntualidad de los trenes, la indemnización por retraso,
+  el día en cifras, las incidencias, los avisos por Telegram…), con lo nuevo marcado. El botón lleva un punto
+  mientras haya algo que ese navegador no ha visto. Arriba, un mapa pequeño con los trenes, metros y tranvías
+  de ahora: al pulsarlo se vuelve al mapa en directo. También en inglés.
 - Compartir: cada incidencia, tren, autobús y estación tiene su enlace (radarespana.es/incidencia/…,
   /vehiculo/…, /estacion/…), y al pegarlo en WhatsApp, Telegram o X sale su tarjeta: qué pasa, dónde, las
   horas que da su fuente, si sigue en el directo y su atribución, con España y el sitio marcado. Quien abre
@@ -929,6 +948,15 @@ Lo que ya está en marcha en [radarespaña.es](https://radarespaña.es), por tem
   si se ha cancelado y los avisos de su línea). Se guarda sólo en el navegador, sin cuentas.
 - Puntualidad de los últimos días en la ficha de cada servicio y de cada línea, para cualquier vehículo
   cuyo operador publique su retraso: cuántos llegaron tarde, el retraso máximo y las cancelaciones.
+- [Puntualidad de los trenes](https://radarespana.es/puntualidad): cada mes, las líneas y los trenes de
+  Cercanías y de Alta Velocidad, Larga y Media Distancia de Renfe que más veces llegaron tarde, con su tarjeta
+  para compartir y los meses pasados guardados. Un tren ya parado en su estación de destino deja de sumar
+  retraso; las cifras de Cercanías de los días medidos antes de este cambio salen como aproximadas. También
+  en inglés.
+- Indemnización por retraso: la ficha de cada tren de Renfe, el bot y la tarjeta para compartir dicen, en
+  condicional, lo que devolvería Renfe si el tren llega con ese retraso, según sus compromisos de puntualidad
+  y la Ley 9/2025. La página [Indemnización por retraso](https://radarespana.es/indemnizacion-por-retraso)
+  explica cuánto, en qué plazo y dónde se reclama en cada red. También en inglés.
 - [El día en cifras](https://radarespana.es/el-dia-en-cifras): el resumen de cada día, con cuántos
   vehículos circularon a la vez de cada tipo, los retrasos, las cancelaciones por línea, las alertas y los
   avisos (meteorológicos, terremotos y emergencias), comparado con el mismo día de la semana anterior y
@@ -1057,6 +1085,8 @@ Lo que ya está en marcha en [radarespaña.es](https://radarespaña.es), por tem
 - Las fuentes de avisos oficiales descargan con un tope de tamaño, la de Baleares sólo lee sus notas
   recientes y la búsqueda de pueblos en CartoCiudad tiene un máximo por lectura y se detiene si el
   servicio no responde.
+- Los horarios se leen del ZIP por trozos en vez de descomprimirlos enteros: cada medianoche, al leerlos
+  todos para el día nuevo, la memoria sube menos de la mitad que antes por cada horario grande.
 
 **Despliegue y seguridad**
 - La aplicación funciona aislada, en un contenedor con recursos limitados y cabeceras de
@@ -1258,7 +1288,7 @@ Ninguna por ahora.
   - avisos de las comunidades que no tienen un canal que se pueda leer con su licencia (Comunitat
     Valenciana, Aragón, Extremadura, Navarra, Ceuta y Melilla), los del 112 de Asturias y de Galicia
     (AXEGA) y un RSS de las noticias del Principado de Asturias: pedirles permiso o que lo publiquen
-    como datos abiertos; y el acceso a la web de la Comunidad de Madrid (borradores en
+    como datos abiertos; y el acceso a las webs de la Comunidad y del Ayuntamiento de Madrid (borradores en
     [docs/solicitudes](docs/solicitudes/README.md));
   - los cortes por barrio o por calle sólo los tienen las distribuidoras eléctricas, que no los
     publican con licencia de reutilización: pedir permiso a e-distribución, i-DE y UFD.

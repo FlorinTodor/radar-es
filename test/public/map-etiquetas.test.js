@@ -1,13 +1,13 @@
-// El mapa base (OpenFreeMap) rotula en inglés; map.js cambia esas etiquetas al nombre en español.
-// map.js importa MapLibre desde /vendor y no se puede cargar en Node: se prueba la función suelta.
+// El mapa base (OpenFreeMap) rotula en inglés; mapa-base.js cambia esas etiquetas al nombre en español, y lo usan el
+// mapa en directo (map.js) y el pequeño de «Explorar» (minimapa.js). map.js y minimapa.js importan MapLibre desde
+// /vendor y no se pueden cargar en Node: de ellos se mira el código.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { spanishLabels } from '../../public/js/mapa-base.js';
 
 const src = await readFile(new URL('../../public/js/map.js', import.meta.url), 'utf8');
-const nameEs = src.match(/const NAME_ES = (\[.+\]);/)?.[1];
-const fn = src.match(/export function spanishLabels\(map\) \{\n[\s\S]+?\n\}/)?.[0];
-const spanishLabels = new Function(`const NAME_ES = ${nameEs}; return ${fn?.replace('export ', '')};`)();
+const mini = await readFile(new URL('../../public/js/minimapa.js', import.meta.url), 'utf8');
 
 test('las etiquetas en inglés del mapa base pasan al nombre en español', () => {
   const english = ['coalesce', ['get', 'name_en'], ['get', 'name']];
@@ -22,6 +22,7 @@ test('las etiquetas en inglés del mapa base pasan al nombre en español', () =>
   assert.deepEqual(set, [['place-country', 'text-field', ['coalesce', ['get', 'name:es'], ['get', 'name:latin'], ['get', 'name']]]]);
 });
 
-test('el mapa cambia las etiquetas nada más cargar el estilo', () => {
+test('los dos mapas cambian las etiquetas nada más cargar el estilo', () => {
   assert.match(src, /map\.on\('load', resolve\)\)\.then\(\(\) => \{\n.+\n\s+spanishLabels\(map\);/);
+  assert.match(mini, /map\.on\('load', \(\) => \{\n\s+spanishLabels\(map\);/);
 });

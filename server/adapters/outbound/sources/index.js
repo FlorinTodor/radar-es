@@ -204,8 +204,10 @@ export function createSources(deps) {
     // nuestro servidor (también la portada y el robots.txt), aunque desde otras redes funciona. No se
     // esquiva: se le pide acceso (docs/solicitudes/8). Cuando responda, basta con quitar `paused`.
     Object.assign(createMadridNewsSource(deps), { paused: 'En pausa mientras su web no responda a nuestro servidor' }),
-    // Mientras, la ciudad de Madrid: notas de prensa del Ayuntamiento (su catálogo de datos abiertos).
-    createMadridCityNewsSource(deps),
+    // La ciudad de Madrid: notas de prensa del Ayuntamiento (su catálogo de datos abiertos). Desde el 18-11-2026
+    // www.madrid.es responde «Access Denied» (403) a todo lo que no sea un navegador, desde cualquier red (también a la
+    // portada), y su catálogo no da otra dirección. No se esquiva: se le pide acceso (docs/solicitudes/9).
+    Object.assign(createMadridCityNewsSource(deps), { paused: 'En pausa mientras su web no responda a nuestro servidor' }),
     createMurciaNewsSource(deps),
     createCantabriaNewsSource(deps),
     createGaliciaNewsSource(deps),

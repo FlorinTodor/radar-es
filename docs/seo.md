@@ -13,8 +13,9 @@ y atraer búsquedas de lo que muestra («trenes en tiempo real», «incidencias 
 | Canonical y `og:url` | todas las páginas | Una sola URL por página, siempre con el dominio en punycode (`xn--radarespaa-19a.es`) |
 | Redirección 301 de `www` | `http-server.js` (usa `PUBLIC_URL`) | `www.radarespaña.es` → `radarespaña.es`, para no tener dos webs iguales |
 | URL limpias | `http-server.js` | `/legal` en vez de `/legal.html`; `.html`, barra final e `/index.html` redirigen con 301 |
-| Páginas de contenido | `public/*.html` | Texto que Google puede leer (la portada es un mapa): qué es, trenes, metro/tranvía/autobús, incidencias |
+| Páginas de contenido | `public/*.html` | Texto que Google puede leer (la portada es un mapa): qué es, trenes, metro/tranvía/autobús, incidencias, indemnización por retraso (`/indemnizacion-por-retraso` y `/en/delay-compensation`, ver [`indemnizaciones.md`](indemnizaciones.md)) |
 | `robots.txt` y `sitemap.xml` | `public/` | Qué rastrear y lista de páginas |
+| Páginas de la puntualidad de cada mes | `puntualidad-page.js` | Escritas en el servidor con sus cifras (`/puntualidad/AAAA-MM`, `/en/punctuality/AAAA-MM`); el servidor las añade a `/sitemap.xml` (ver [puntualidad.md](puntualidad.md)) |
 | `X-Robots-Tag: noindex` | `/api/*` y `/tiles/*` | Los JSON y las teselas no salen en los resultados |
 | Página 404 en HTML | `public/404.html` | Un 404 de verdad (no un 200) con enlaces al resto de la web |
 | Favicon, iconos y manifest | `public/favicon.*`, `icon-*.png`, `site.webmanifest` | Google exige un favicon rastreable (antes era un `data:`) para mostrarlo junto al resultado |
@@ -22,7 +23,8 @@ y atraer búsquedas de lo que muestra («trenes en tiempo real», «incidencias 
 
 `test/public/seo.test.js` comprueba que cada página tiene título (hasta 65 caracteres), descripción (de 70 a
 160, que es lo que Google enseña sin cortar), canonical, un solo `h1`, Open Graph y entrada en el sitemap con
-fecha. **Al añadir una página nueva hay que añadirla al sitemap**, o el test falla. **Al cambiar el texto de una
+fecha. **Al añadir una página nueva hay que añadirla al sitemap**, o el test falla. Las páginas de la puntualidad de cada
+mes no son ficheros: las comprueba `test/adapters/http-puntualidad-mes.test.js`. **Al cambiar el texto de una
 página, hay que poner la fecha del día en su `<lastmod>`**: Google sólo hace caso de esa fecha si es fiable, y la
 usa para volver a rastrear antes lo que ha cambiado.
 
