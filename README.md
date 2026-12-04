@@ -691,6 +691,9 @@ Lo que ya está en marcha en [radarespaña.es](https://radarespaña.es), por tem
     en una, hacia la próxima.
 - Lo que le queda a cada vehículo empieza justo donde se ve en el mapa, también en el momento en que se
   recalcula su horario.
+- El retraso de los trenes de Euskotren y de los autobuses de AMB se compara con la parada que toca de su
+  horario. Un tren de Euskotren del que su tiempo real no da el retraso sale sin retraso conocido, en vez de
+  a su hora.
 - Trenes de Renfe de la red general: si Renfe aún da por próxima una estación que el tren ya ha pasado, lo
   que le queda sale desde el tren y no vuelve hacia atrás; uno que acaba de aparecer lleva su flecha hacia su
   próxima parada.
@@ -940,6 +943,15 @@ Lo que ya está en marcha en [radarespaña.es](https://radarespaña.es), por tem
   si se ha cancelado y los avisos de su línea). Se guarda sólo en el navegador, sin cuentas.
 - Puntualidad de los últimos días en la ficha de cada servicio y de cada línea, para cualquier vehículo
   cuyo operador publique su retraso: cuántos llegaron tarde, el retraso máximo y las cancelaciones.
+- [Puntualidad de los trenes](https://radarespana.es/puntualidad): cada mes, las líneas y los trenes de
+  Cercanías y de Alta Velocidad, Larga y Media Distancia de Renfe que más veces llegaron tarde, con su tarjeta
+  para compartir y los meses pasados guardados. Un tren ya parado en su estación de destino deja de sumar
+  retraso; las cifras de Cercanías de los días medidos antes de este cambio salen como aproximadas. También
+  en inglés.
+- Indemnización por retraso: la ficha de cada tren de Renfe, el bot y la tarjeta para compartir dicen, en
+  condicional, lo que devolvería Renfe si el tren llega con ese retraso, según sus compromisos de puntualidad
+  y la Ley 9/2025. La página [Indemnización por retraso](https://radarespana.es/indemnizacion-por-retraso)
+  explica cuánto, en qué plazo y dónde se reclama en cada red. También en inglés.
 - [El día en cifras](https://radarespana.es/el-dia-en-cifras): el resumen de cada día, con cuántos
   vehículos circularon a la vez de cada tipo, los retrasos, las cancelaciones por línea, las alertas y los
   avisos (meteorológicos, terremotos y emergencias), comparado con el mismo día de la semana anterior y
@@ -1068,6 +1080,8 @@ Lo que ya está en marcha en [radarespaña.es](https://radarespaña.es), por tem
 - Las fuentes de avisos oficiales descargan con un tope de tamaño, la de Baleares sólo lee sus notas
   recientes y la búsqueda de pueblos en CartoCiudad tiene un máximo por lectura y se detiene si el
   servicio no responde.
+- Los horarios se leen del ZIP por trozos en vez de descomprimirlos enteros: cada medianoche, al leerlos
+  todos para el día nuevo, la memoria sube menos de la mitad que antes por cada horario grande.
 
 **Despliegue y seguridad**
 - La aplicación funciona aislada, en un contenedor con recursos limitados y cabeceras de
