@@ -50,6 +50,11 @@ export default {
   Capas: 'Layers',
   'Abrir el panel': 'Open the panel',
   Panel: 'Panel',
+  // El botón «Explorar» de la barra superior (index.html): su texto, su título y su enlace, que en inglés va a la página inglesa.
+  Explorar: 'Explore',
+  '(hay novedades)': '(new features)',
+  'Todo lo que hay en Radar España además del mapa': 'Everything Radar España has besides the map',
+  '/explorar': '/en/explore',
   'Ocultar el panel para ver el mapa entero': 'Hide the panel to see the whole map',
   'Ocultar ▾': 'Hide ▾',
   'Lo que sigues: vehículos, líneas o estaciones': 'What you follow: vehicles, lines or stations',
@@ -67,8 +72,8 @@ export default {
   'Aviso legal, privacidad y fuentes': 'Legal notice, privacy and sources (in Spanish)',
   'Qué datos faltan': 'What data is missing',
   'Más información': 'More information',
-  '<a href="/que-es-radar-espana">Qué es Radar España</a> · <a href="/trenes-en-tiempo-real">Trenes en tiempo real</a> · <a href="/metro-tranvia-autobus">Metro, tranvía y autobús</a> · <a href="/incidencias-y-emergencias">Incidencias y emergencias</a> · <a href="/el-dia-en-cifras">El día en cifras</a> · <a href="/puntualidad">Puntualidad de los trenes</a> · <a href="/indemnizacion-por-retraso">Indemnización por retraso</a> · <a href="/en" hreflang="en" lang="en">English</a>':
-    '<a href="/en">What is Radar España</a> · <a href="/en/live-trains">Live trains</a> · <a href="/en/metro-tram-bus">Metro, tram and bus</a> · <a href="/en/incidents-and-emergencies">Incidents and emergencies</a> · <a href="/el-dia-en-cifras">The day in figures</a> · <a href="/en/punctuality">Train punctuality</a> · <a href="/en/delay-compensation">Delay compensation</a>',
+  '<a href="/explorar">Explorar</a> · <a href="/que-es-radar-espana">Qué es Radar España</a> · <a href="/trenes-en-tiempo-real">Trenes en tiempo real</a> · <a href="/metro-tranvia-autobus">Metro, tranvía y autobús</a> · <a href="/incidencias-y-emergencias">Incidencias y emergencias</a> · <a href="/el-dia-en-cifras">El día en cifras</a> · <a href="/puntualidad">Puntualidad de los trenes</a> · <a href="/indemnizacion-por-retraso">Indemnización por retraso</a> · <a href="/en" hreflang="en" lang="en">English</a>':
+    '<a href="/en/explore">Explore</a> · <a href="/en">What is Radar España</a> · <a href="/en/live-trains">Live trains</a> · <a href="/en/metro-tram-bus">Metro, tram and bus</a> · <a href="/en/incidents-and-emergencies">Incidents and emergencies</a> · <a href="/el-dia-en-cifras">The day in figures</a> · <a href="/en/punctuality">Train punctuality</a> · <a href="/en/delay-compensation">Delay compensation</a>',
   'Aviso: todavía faltan datos': 'Notice: some data is still missing',
   'Radar España reúne los datos públicos que existen hoy: en directo cuando el operador los publica así y, si no, estimados a partir del horario. Pero hay tres huecos importantes:':
     'Radar España brings together the public data that exists today: live when the operator publishes it that way and, if not, estimated from the timetable. But there are three important gaps:',

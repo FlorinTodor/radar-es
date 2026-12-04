@@ -7,6 +7,7 @@ import * as S from './siguiendo.js';
 import { loadTelegram, telegramLink } from './avisar.js';
 import { mountLangSwitch, t, tn } from './i18n.js';
 import { listenShareButtons, parseSharePath, sharePath } from './compartir.js';
+import { hasUnseen } from './novedades.js';
 
 // ---------- Estado ----------
 const state = {
@@ -57,6 +58,10 @@ const allVehicles = () => [...state.vehicles.values()].flat();
 const allEvents = () => [...state.events.values()].flat();
 const findVehicle = (id) => allVehicles().find((v) => v.id === id);
 const findEvent = (id) => allEvents().find((e) => e.id === id);
+
+// El botón «Explorar» lleva un punto mientras «Explorar» tenga algo que este navegador no ha visto (novedades.js).
+// Antes que el mapa: si el navegador no pudiera dibujarlo, el botón sigue avisando.
+document.getElementById('explore-new').hidden = !hasUnseen();
 
 // ---------- Mapa ----------
 const map = createMap('map', {
