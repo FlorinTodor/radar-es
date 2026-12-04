@@ -10,7 +10,8 @@
 //   para el radar es lo mismo) y su último retraso cuenta como el de su llegada. Si vuelve a verse antes
 //   de RUN_GAP_MS, era un hueco en los datos y sigue el mismo recorrido; después, es otro recorrido.
 //   El día de un recorrido es el de su primera lectura: un tren que sale a las 23:30 y llega pasada la
-//   medianoche cuenta en el día en que salió.
+//   medianoche cuenta en el día en que salió. Parado en la estación de su destino (atDestination), ya ha llegado:
+//   cuenta su primera lectura allí y las siguientes no, porque Renfe sigue sumando retraso a los que esperan.
 // - De cada línea (clave l-…), por día: cuántas lecturas con dato de retraso hubo y cuántas con LATE_MIN
 //   minutos o más, cuántos vehículos distintos se vieron, cuántos servicios acabaron y cuántos tarde, el
 //   máximo y cuántas cancelaciones. Así hay puntualidad también para los autobuses y metros que no tienen
@@ -80,6 +81,16 @@ function hash32(text) {
   }
   return h;
 }
+
+/**
+ * ¿Está parado en la estación de su destino? Entonces ya ha llegado, y lo que se lea mientras espera ahí no es su
+ * retraso: Renfe lo sigue contando desde la hora de llegada de su horario, así que crece un minuto por minuto parado
+ * (comprobado el 3-12-2026 con los Cercanías: un tren llegó a Aranjuez con unos 30 min y dejó de verse con 33). Las
+ * lecturas de un vehículo parado en su destino no son lecturas de su línea, ni cambian su retraso de llegada.
+ */
+export const atDestination = (v) => v?.stopped === true && inDestination(v);
+/** ¿Su estación (en la que está o la última que ha dejado) es la de su destino? */
+const inDestination = (v) => typeof v?.current === 'string' && v.current !== '' && v.current === v.destination;
 
 /** Retraso en minutos enteros, si el operador lo publica (las posiciones estimadas sólo por horario no lo traen). */
 const delayOf = (v) => (Number.isFinite(v?.delay) ? Math.round(v.delay) : null);
@@ -308,6 +319,8 @@ export function createPunctualityBook({ keep = KEEP_DAYS, maxServices = MAX_SERV
   let services = newServices();
   let lines = newLines();
   let since = 0; // primer día que se guardó algo
+  // Primer día medido sin las lecturas de los vehículos parados en su destino (atDestination): en los anteriores contaban.
+  let measured = 0;
   let day = 0; // día de Madrid de la última lectura
   let runs = new Map(); // clave de servicio → { day, lastSeen, line, ended, outcome }
   let lineVehicles = new Map(); // índice de línea → huellas de los vehículos vistos hoy en ella
@@ -319,6 +332,7 @@ export function createPunctualityBook({ keep = KEEP_DAYS, maxServices = MAX_SERV
     if (today <= day) return; // el reloj no vuelve atrás: un día anterior no borra lo de hoy
     day = today;
     since ||= today;
+    measured ||= today;
     lineVehicles = new Map();
     cancelledToday = new Set();
     services.prune(today);
@@ -501,7 +515,27 @@ export function createPunctualityBook({ keep = KEEP_DAYS, maxServices = MAX_SERV
         if (delay === null || !Array.isArray(v.follow) || !v.follow.length) continue;
         const serviceKey = v.follow.find((k) => followKind(k) === 'servicio') ?? null;
         const lineKey = v.follow.find((k) => followKind(k) === 'linea') ?? null;
-        if (lineKey) {
+        // Su recorrido (el de su servicio): si es uno nuevo, si vuelve tras un hueco, y si ya ha llegado.
+        let run = serviceKey ? runs.get(serviceKey) : undefined;
+        const startsRun = Boolean(serviceKey) && (!run || now - run.lastSeen > RUN_GAP_MS);
+        if (startsRun) {
+          run = { day: today, lastSeen: now, line: lineKey, ended: false, outcome: 0, moved: false, arrived: false };
+          runs.set(serviceKey, run);
+        }
+        // Ya había llegado a su destino y sigue ahí: no cuenta (ver atDestination). La primera lectura en su destino sí:
+        // es su retraso al llegar. Una línea circular sale de su destino: ahí no ha llegado hasta que se ha movido.
+        // Con su recorrido, basta con que su estación sea la de destino, parado o no: el feed de Cercanías alterna
+        // «parado en» y «en camino desde» la última estación mientras espera en ella.
+        let waiting;
+        if (run) {
+          const there = inDestination(v);
+          waiting = there && run.arrived === true;
+          if (!there) {
+            run.moved = true;
+            run.arrived = false;
+          } else if (run.moved) run.arrived = true;
+        } else waiting = atDestination(v) && v.origin !== v.destination; // sin servicio no se sabe si se ha movido: sólo las no circulares
+        if (lineKey && !waiting) {
           const li = lineIdx(lineKey, v, 2);
           const o = li < 0 ? -1 : lines.slot(li, today);
           if (o >= 0) {
@@ -519,12 +553,7 @@ export function createPunctualityBook({ keep = KEEP_DAYS, maxServices = MAX_SERV
           }
         }
         if (!serviceKey) continue;
-        let run = runs.get(serviceKey);
-        const startsRun = !run || now - run.lastSeen > RUN_GAP_MS;
-        if (startsRun) {
-          run = { day: today, lastSeen: now, line: lineKey, ended: false, outcome: 0 };
-          runs.set(serviceKey, run);
-        } else if (run.ended) {
+        if (run.ended && !waiting) {
           // Vuelve tras un hueco: no había llegado. Se quita de lo contado en su línea.
           countFinished(run, -1);
           run.ended = false;
@@ -532,6 +561,7 @@ export function createPunctualityBook({ keep = KEEP_DAYS, maxServices = MAX_SERV
         }
         run.lastSeen = now;
         run.line = lineKey ?? run.line;
+        if (waiting) continue;
         const si = serviceIdx(serviceKey, v, lineKey, startsRun);
         const o = si < 0 ? -1 : services.slot(si, run.day);
         if (o < 0) continue;
@@ -610,13 +640,70 @@ export function createPunctualityBook({ keep = KEEP_DAYS, maxServices = MAX_SERV
       return null;
     },
 
+    /**
+     * Lo guardado de los días `from` a `to` (números de día de madridDay, los dos incluidos), sumado por línea y por
+     * servicio: para el resumen de un mes (domain/puntualidad-mes.js). Sólo las claves con algo en esos días. De cada
+     * servicio, los días en que circuló (con su retraso de llegada: el recorrido en curso no cuenta, como en su
+     * informe), cuántos llegó tarde, la suma de esos retrasos (para la media) y los cancelados.
+     * @param {number} from @param {number} to
+     */
+    period(from, to) {
+      const outLines = [];
+      const ld = lines.t.data;
+      for (let i = 0; i < lines.t.keys.length; i++) {
+        const key = lines.t.keys[i];
+        if (!key) continue;
+        const sum = { samples: 0, late: 0, finished: 0, finishedLate: 0, cancelled: 0, max: 0, days: 0, vehicleDays: 0 };
+        for (let n = from; n <= to; n++) {
+          const o = lines.read(i, n);
+          if (o < 0 || (!ld.samples[o] && !ld.cancelled[o])) continue;
+          sum.samples += ld.samples[o];
+          sum.late += ld.late[o];
+          sum.finished += ld.finished[o];
+          sum.finishedLate += ld.finishedLate[o];
+          sum.cancelled += ld.cancelled[o];
+          sum.vehicleDays += ld.vehicles[o];
+          if (ld.max[o] > sum.max) sum.max = ld.max[o];
+          if (ld.samples[o]) sum.days++;
+        }
+        if (sum.samples || sum.cancelled) outLines.push({ key, ...metaOut(lines.meta(i)), ...sum });
+      }
+      const outServices = [];
+      const { last, max, flags } = services.t.data;
+      for (let i = 0; i < services.t.keys.length; i++) {
+        const key = services.t.keys[i];
+        if (!key) continue;
+        const run = runs.get(key);
+        const openDay = run && !run.ended ? run.day : null;
+        const sum = { ran: 0, late: 0, delaySum: 0, cancelled: 0, partial: 0, max: 0 };
+        for (let n = from; n <= to; n++) {
+          const o = services.read(i, n);
+          if (o < 0) continue;
+          const f = flags[o];
+          if (f & F_CANCELLED) sum.cancelled++;
+          else if (f & F_SEEN && n !== openDay && last[o] !== NONE) {
+            sum.ran++;
+            if (last[o] >= LATE_MIN) sum.late++;
+            sum.delaySum += Math.max(0, last[o]);
+            if (max[o] > sum.max) sum.max = max[o];
+          }
+          if (f & F_PARTIAL && !(f & F_CANCELLED)) sum.partial++;
+        }
+        if (sum.ran || sum.cancelled || sum.partial) {
+          const meta = services.meta(i);
+          outServices.push({ key, ...metaOut(meta), lineKey: meta.lineKey ?? null, ...sum });
+        }
+      }
+      return { lines: outLines, services: outServices, since: since || null, measured: measured || null };
+    },
+
     /** Cuántas claves hay y si alguna tabla se ha llenado (para el registro y las pruebas). */
     stats: () => ({ services: services.size(), lines: lines.size(), runs: runs.size, strings: strings.size(), since, day, full: { ...full } }),
 
     /** Todo lo guardado, para el disco: copias de los arrays, sin recorrer las claves una a una. */
     snapshot() {
       return {
-        version: VERSION, keep, since, day,
+        version: VERSION, keep, since, day, measured,
         strings: strings.pack(),
         services: services.pack(), lines: lines.pack(),
         runs: [...runs],
@@ -641,6 +728,8 @@ export function createPunctualityBook({ keep = KEEP_DAYS, maxServices = MAX_SERV
       services = s;
       lines = l;
       since = Number.isInteger(saved.since) ? saved.since : 0;
+      // Una copia de antes de medirlo así: desde el día siguiente al de la copia (el de hoy queda a medias).
+      measured = Number.isInteger(saved.measured) ? saved.measured : Number.isInteger(saved.day) && saved.day ? saved.day + 1 : 0;
       day = Number.isInteger(saved.day) ? saved.day : 0;
       const isRun = (r) => r && Number.isInteger(r.day) && Number.isFinite(r.lastSeen) && typeof r.ended === 'boolean';
       runs = new Map((Array.isArray(saved.runs) ? saved.runs : []).filter(([k, r]) => typeof k === 'string' && isRun(r)));

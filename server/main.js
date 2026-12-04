@@ -14,6 +14,7 @@ import { makeRecordPunctuality } from './application/use-cases/record-punctualit
 import { makeDayInFigures } from './application/use-cases/day-in-figures.js';
 import { makeFollowBot } from './application/use-cases/follow-bot.js';
 import { makeShare } from './application/use-cases/share.js';
+import { makeMonthlyPunctuality } from './application/use-cases/monthly-punctuality.js';
 import { createHttpClient } from './adapters/outbound/http/http-client.js';
 import { createFileCache } from './adapters/outbound/http/file-cache.js';
 import { createConsoleLogger } from './adapters/outbound/logging/console-logger.js';
@@ -30,6 +31,7 @@ import { createJsonlHistory } from './adapters/outbound/persistence/jsonl-histor
 import { createTrackStore } from './adapters/outbound/persistence/track-store.js';
 import { createPunctualityStore } from './adapters/outbound/persistence/punctuality-store.js';
 import { createDayStore } from './adapters/outbound/persistence/day-store.js';
+import { createMonthStore } from './adapters/outbound/persistence/month-store.js';
 import { createFollowStore } from './adapters/outbound/persistence/follow-store.js';
 import { createFileLease } from './adapters/outbound/persistence/file-lease.js';
 import { createEndedStore } from './adapters/outbound/persistence/ended-store.js';
@@ -80,6 +82,8 @@ const punctualityStore = assertPort('PunctualityStore', createPunctualityStore({
 // El mismo histórico se lee para el día en cifras (KPI y alertas de días pasados); su registro de cada día, aparte.
 const historyReader = assertPort('HistoryReader', history, PORT_MEMBERS.HistoryReader);
 const dayStore = assertPort('DayStore', createDayStore({ dir: new URL('dias/', config.dataDir), log }), PORT_MEMBERS.DayStore);
+// El resumen de la puntualidad de cada mes acabado: lo único que queda de él cuando sus días ya no se guardan.
+const monthStore = assertPort('MonthStore', createMonthStore({ dir: new URL('puntualidad-meses/', config.dataDir), log }), PORT_MEMBERS.MonthStore);
 // Las incidencias que ya no salen en el directo (sus enlaces compartidos) y las tarjetas de compartir, que se dibujan en
 // el hilo pequeño de la DGT: con las 2 CPU del contenedor, ni compiten con el principal ni cargan otro hilo en memoria.
 const endedStore = assertPort('EndedStore', createEndedStore({ dir: new URL('compartir/', config.dataDir), log }), PORT_MEMBERS.EndedStore);
@@ -119,6 +123,10 @@ const refreshCatalogs = makeRefreshCatalogs({ stations, networkStations, network
 const keepTracks = makeKeepTracks({ situation, store: trackStore, clock, log });
 const dayInFigures = makeDayInFigures({ situation, history: historyReader, store: dayStore, clock, log });
 const share = makeShare({ query, store: endedStore, renderer: cardRenderer, clock, log });
+// La puntualidad de cada mes: sólo las fuentes cuyo retraso se ha comprobado que se puede medir (docs/puntualidad.md).
+const monthly = makeMonthlyPunctuality({
+  punctuality: recordPunctuality, store: monthStore, health: () => query.health(), clock, log, sources: ['renfe-cercanias', 'renfe-ld'],
+});
 
 // --- Adaptadores de entrada ------------------------------------------------
 await refreshCatalogs(); // espera a las estaciones; los trazados y la red ferroviaria siguen cargándose detrás
@@ -130,6 +138,7 @@ await recordPunctuality.restore().catch((err) => log.warn(`[puntualidad] no se p
 await dayInFigures.restore().catch((err) => log.warn(`[día en cifras] no se pudo recuperar el día: ${err.message}`));
 // Las incidencias que ya no salían en el directo: sus enlaces compartidos siguen diciendo qué eran.
 await share.restore().catch((err) => log.warn(`[compartir] no se pudieron recuperar las terminadas: ${err.message}`));
+await monthly.restore().catch((err) => log.warn(`[puntualidad] no se pudieron leer los meses guardados: ${err.message}`));
 
 const feeds = enabledSources.map(({ id, interval }) => ({ id, interval }));
 // Trabajos periódicos: la puntualidad (sus lecturas cada minuto y una copia cada cuarto de hora, y al apagar:
@@ -139,6 +148,8 @@ const tasks = [
   { name: 'puntualidad', every: 60_000, run: recordPunctuality.tick },
   { name: 'puntualidad', every: 15 * 60_000, run: recordPunctuality.save },
   { name: 'día en cifras', every: 60_000, run: dayInFigures.tick },
+  // Cada hora: guarda el resumen del mes acabado (en la madrugada del día 1).
+  { name: 'puntualidad', every: 60 * 60_000, run: monthly.tick },
   // Compartir: cada minuto, las incidencias que han dejado de salir en el directo; cada 5, la copia (si ha cambiado).
   { name: 'compartir', every: 60_000, run: share.remember },
   { name: 'compartir', every: 5 * 60_000, run: share.save },
@@ -193,6 +204,8 @@ const server = createHttpServer({
   days: dayInFigures,
   // El enlace propio de cada incidencia, estación y vehículo, con su tarjeta para WhatsApp, Telegram y X.
   share,
+  // La puntualidad de cada mes: /puntualidad y /en/punctuality, su tarjeta y sus direcciones en el sitemap.
+  monthly,
   // Servidor MCP en POST /mcp: los asistentes de IA consultan el directo con herramientas.
   mcp: createMcpHandler({ query, about: config.about, version: pkg.version, now: clock.now }),
   metrics,

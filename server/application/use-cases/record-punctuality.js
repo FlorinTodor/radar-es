@@ -54,6 +54,14 @@ export function makeRecordPunctuality({ situation, store, clock, log, book = cre
       };
     },
 
+    /**
+     * Lo guardado de los días `from` a `to` (números de día), sumado por línea y por servicio, y el primer día que se
+     * guardó algo: para el resumen de un mes (caso de uso monthly-punctuality).
+     */
+    period: (from, to) => book.period(from, to),
+    /** El primer día que se guardó algo (número de día), o null si aún nada. */
+    since: () => book.stats().since || null,
+
     /** Guarda una copia (nunca rechaza: el almacén registra si no puede). */
     save: () => store.save(book.snapshot()),
 
