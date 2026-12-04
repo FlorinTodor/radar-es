@@ -892,6 +892,11 @@ Lo que ya está en marcha en [radarespaña.es](https://radarespaña.es), por tem
   - la demanda de las islas no toma un dato vacío por 0 MW.
 
 **Interfaz**
+- [Explorar](https://radarespana.es/explorar): el botón «Explorar» de la barra del mapa lleva a una página con
+  todo lo que tiene Radar España además del mapa (la puntualidad de los trenes, la indemnización por retraso,
+  el día en cifras, las incidencias, los avisos por Telegram…), con lo nuevo marcado. El botón lleva un punto
+  mientras haya algo que ese navegador no ha visto. Arriba, un mapa pequeño con los trenes, metros y tranvías
+  de ahora: al pulsarlo se vuelve al mapa en directo. También en inglés.
 - Compartir: cada incidencia, tren, autobús y estación tiene su enlace (radarespana.es/incidencia/…,
   /vehiculo/…, /estacion/…), y al pegarlo en WhatsApp, Telegram o X sale su tarjeta: qué pasa, dónde, las
   horas que da su fuente, si sigue en el directo y su atribución, con España y el sitio marcado. Quien abre
