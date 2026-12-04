@@ -91,6 +91,7 @@ export const EN = {
     'Modified data: the percentages, the late arrivals and the rankings are calculated by Radar España from that data; Renfe neither publishes nor endorses them.',
   'Datos del {from} al {to}.': 'Data from {from} to {to}.',
   'Más información': 'More information',
+  'Indemnización por retraso': 'Delay compensation',
   'Mapa en directo': 'Live map',
   'El día en cifras': 'The day in figures',
   'Trenes en tiempo real': 'Live trains',
@@ -267,7 +268,8 @@ export function renderPunctualityPage({ summary, month, months, lang = 'es', ori
   const home = lang === 'en' ? '/?lang=en' : '/';
   const foot = [
     [home, t('Mapa en directo')], ['/el-dia-en-cifras', t('El día en cifras')], [lang === 'en' ? '/en/live-trains' : '/trenes-en-tiempo-real', t('Trenes en tiempo real')],
-    [lang === 'en' ? '/en/incidents-and-emergencies' : '/incidencias-y-emergencias', t('Incidencias y emergencias')], ['/legal', t('Aviso legal, privacidad y fuentes')],
+    [lang === 'en' ? '/en/incidents-and-emergencies' : '/incidencias-y-emergencias', t('Incidencias y emergencias')],
+    [lang === 'en' ? '/en/delay-compensation' : '/indemnizacion-por-retraso', t('Indemnización por retraso')], ['/legal', t('Aviso legal, privacidad y fuentes')],
   ].map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join(' · ');
 
   return `<!doctype html>
