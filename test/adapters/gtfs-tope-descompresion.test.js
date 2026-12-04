@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { zipSync, strToU8 } from 'fflate';
-import { MAX_GTFS_BYTES, gtfsBudget, openGtfs } from '../../server/adapters/outbound/gtfs/gtfs-reader.js';
+import { MAX_GTFS_BYTES, csvColumnsStreamed, gtfsBudget, openGtfs } from '../../server/adapters/outbound/gtfs/gtfs-reader.js';
 import { parseSchedule } from '../../server/adapters/outbound/gtfs/gtfs-schedule.js';
 
 const MB = 1024 * 1024;
@@ -77,4 +77,29 @@ test('un horario no pasa del tope aunque cada una de sus tres lecturas del ZIP q
   await assert.rejects(parseSchedule(zip, undefined, days, {}, gtfsBudget(first + bytes(files['stop_times.txt']) - 1)), /stop_times\.txt: el GTFS pasa del tope/);
   // Y los trazados, después de stop_times.txt, también cuentan.
   await assert.rejects(parseSchedule(zip, undefined, days, {}, gtfsBudget(all - 1)), /shapes\.txt: el GTFS pasa del tope/);
+});
+
+test('por trozos con presupuesto: lo que declara el fichero cuenta, y no puede dar más de lo que declara', async () => {
+  const stopTimes = 'trip_id,stop_id\n' + 'T1,S1\n'.repeat(200);
+  const zip = zipSync({ 'stop_times.txt': [strToU8(stopTimes), { level: 9 }] });
+  const read = async (z, options) => {
+    let n = 0;
+    for await (const _ of csvColumnsStreamed(z, 'stop_times.txt', ['trip_id'], options)) n++;
+    return n;
+  };
+  const budget = gtfsBudget(stopTimes.length);
+  assert.equal(await read(zip, { budget }), 200);
+  assert.equal(budget.left, 0, 'lo descuenta');
+  await assert.rejects(read(zip, { budget: gtfsBudget(stopTimes.length - 1) }), /stop_times\.txt: el GTFS pasa del tope/);
+  // Un ZIP que declara menos de lo que da: error, como en openGtfs.
+  await assert.rejects(read(patchCentral32(zip, 'stop_times.txt', UNCOMPRESSED_SIZE, 100), { budget: gtfsBudget() }), /da más de lo que declara el ZIP/);
+});
+
+test('por trozos con optional: un fichero que no está no da filas, pero un ZIP64 sigue siendo un error', async () => {
+  const zip = zipSync({ 'stops.txt': [strToU8(stops), { level: 9 }] });
+  const rows = [];
+  for await (const row of csvColumnsStreamed(zip, 'stop_times.txt', ['trip_id'], { optional: true })) rows.push(row);
+  assert.deepEqual(rows, []);
+  const zip64 = patchCentral32(zip, 'stops.txt', UNCOMPRESSED_SIZE, 0xffffffff);
+  await assert.rejects(async () => { for await (const _ of csvColumnsStreamed(zip64, 'stop_times.txt', ['trip_id'], { optional: true })); }, /ZIP64/);
 });
