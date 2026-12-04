@@ -75,6 +75,39 @@ test('la copia guardada vuelve igual tras un reinicio; sin copia, o con una que 
   assert.equal(await makeRecordPunctuality({ ...f, store: { load: async () => null, save: async () => {} }, log: quiet }).restore(), false);
 });
 
+test('al arrancar se olvida lo que no valía de una fuente (FORGET), una sola vez: también sin copia guardada', async () => {
+  const f = fixture();
+  f.state.vehicles.push({ id: 'euskotren:T1', source: 'euskotren', mode: 'cercanias', operator: 'Euskotren', line: 'E1', delay: 0, follow: ['l-euskotren-E1'] });
+  const health = f.situation.health;
+  f.situation.health = () => [...health(), { id: 'euskotren', enabled: true, lastOk: f.clock.now(), license: 'Euskotren' }];
+  const forget = [{ source: 'euskotren', tag: 'prueba' }];
+  const p = makeRecordPunctuality({ ...f, log: quiet, forget: [] });
+  p.tick();
+  await p.save();
+  assert.ok(p.report('l-euskotren-E1'));
+  const infos = [];
+  const again = makeRecordPunctuality({ ...f, log: { ...quiet, info: (m) => infos.push(m) }, forget });
+  assert.equal(await again.restore(), true);
+  assert.equal(again.report('l-euskotren-E1'), null);
+  assert.ok(again.report('s-renfe-8058'), 'lo de las demás fuentes sigue');
+  assert.match(infos.at(-1), /olvidado lo guardado de euskotren \(1 claves\): prueba/);
+  again.tick();
+  await again.save();
+  const third = makeRecordPunctuality({ ...f, log: quiet, forget });
+  await third.restore();
+  assert.ok(third.report('l-euskotren-E1'), 'lo visto después de olvidar no se olvida al volver a arrancar');
+  // Sin copia: se apunta igual, para que la primera que se guarde ya lo lleve.
+  let saved = null;
+  const store = { load: async () => saved, save: async (s) => { saved = s; } };
+  const fresh = makeRecordPunctuality({ ...f, store, log: quiet, forget });
+  assert.equal(await fresh.restore(), false);
+  fresh.tick();
+  await fresh.save();
+  const after = makeRecordPunctuality({ ...f, store, log: quiet, forget });
+  await after.restore();
+  assert.ok(after.report('l-euskotren-E1'));
+});
+
 test('con la tabla llena se avisa una vez en el registro', () => {
   const f = fixture();
   const warnings = [];

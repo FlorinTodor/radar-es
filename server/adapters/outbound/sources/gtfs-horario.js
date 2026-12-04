@@ -92,7 +92,28 @@ function tripFollow(trip, stops, { operator, line, label, numbered, realtime, of
 }
 
 
-/** Retraso (s) de cada viaje en curso según los trip updates: hora prevista menos hora programada. */
+/**
+ * La parada del horario de la que habla una actualización: por su parada (stopId) y, si el viaje pasa más de una vez
+ * por ella, la de su número (stopSequence) o la más cercana; sin parada, por su número. El número solo no basta: AMB
+ * numera 1 la parada de salida de los viajes que aún no han salido, que en su horario es la 0 (y así se comparaba su
+ * hora con la de la parada siguiente).
+ */
+function stopOfUpdate(u, stops) {
+  if (u.stopId === undefined) return u.stopSequence === undefined ? undefined : stops.find((s) => s.seq === u.stopSequence);
+  let best;
+  for (const s of stops) {
+    if (s.stopId !== u.stopId) continue;
+    if (u.stopSequence === undefined || s.seq === u.stopSequence) return s;
+    if (!best || Math.abs(s.seq - u.stopSequence) < Math.abs(best.seq - u.stopSequence)) best = s;
+  }
+  return best;
+}
+
+/**
+ * Retraso (s) de cada viaje en curso según los trip updates: el que dan o, si no, hora prevista menos hora programada;
+ * null si no se sabe. Un viaje cuyas horas previstas son todas, al segundo, las del horario no trae tiempo real (así
+ * da Euskotren los viajes de los que no sabe nada): su retraso no se sabe, no es 0.
+ */
 function delaysFromTripUpdates(feed, schedule) {
   const byId = new Map(schedule.trips.map((t) => [t.id, t]));
   const out = new Map();
@@ -104,18 +125,27 @@ function delaysFromTripUpdates(feed, schedule) {
     if (tu.trip.scheduleRelationship === 'CANCELED' || tu.trip.scheduleRelationship === 'DELETED') continue;
     const ymd = tu.trip.startDate;
     const stops = tripStops(trip, schedule);
+    const midnight = ymd ? madridLocalToMs(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}T00:00:00`) / 1000 : NaN;
+    /** Hora prevista menos la del horario en esa parada (s), o null si no se puede saber. */
+    const versus = (u, ev) => {
+      const stop = Number.isFinite(ev?.time) && Number.isFinite(midnight) ? stopOfUpdate(u, stops) : undefined;
+      return stop ? ev.time - (midnight + (u.arrival ? stop.arr : stop.dep)) : null;
+    };
+    const updates = tu.stopTimeUpdate ?? [];
     let delay = null;
-    for (const u of tu.stopTimeUpdate ?? []) {
+    let fromTime = false;
+    for (const u of updates) {
       const ev = u.arrival ?? u.departure;
       if (Number.isFinite(ev?.delay)) { delay = ev.delay; break; }
-      const stop = stops.find((s) => (u.stopSequence !== undefined ? s.seq === u.stopSequence : s.stopId === u.stopId));
-      if (stop && Number.isFinite(ev?.time) && ymd) {
-        const midnight = madridLocalToMs(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}T00:00:00`);
-        delay = ev.time - (midnight / 1000 + (u.arrival ? stop.arr : stop.dep));
-        break;
-      }
+      const d = versus(u, ev);
+      if (d !== null) { delay = d; fromTime = true; break; }
     }
-    out.set(trip.id, { delay: delay ?? tu.delay ?? 0, ymd });
+    if (fromTime && delay === 0 && updates.every((u) => {
+      const ev = u.arrival ?? u.departure;
+      return !Number.isFinite(ev?.delay) && (versus(u, ev) ?? 0) === 0;
+    })) delay = null;
+    if (delay === null && Number.isFinite(tu.delay)) delay = tu.delay;
+    out.set(trip.id, { delay, ymd });
   }
   return out;
 }
@@ -553,7 +583,8 @@ export function createGtfsScheduleSource({ nap, http, log, cache, pool = inlineP
             if (rt) {
               const live = rt.get(trip.id);
               if (!live || (live.ymd && live.ymd !== day.ymd)) continue;
-              const v = vehicle(fi, schedule, trip, day, t - live.delay, live.delay, 0, nextPaths, nextRunning);
+              // Sin retraso conocido, donde dice su horario (y sin retraso en la ficha, no 0).
+              const v = vehicle(fi, schedule, trip, day, t - (live.delay ?? 0), live.delay, 0, nextPaths, nextRunning);
               if (v) vehicles.push(v);
               continue;
             }

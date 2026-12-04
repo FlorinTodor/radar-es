@@ -238,3 +238,32 @@ test('de una línea, lo que dice su vehículo (la fuente del retraso) manda sobr
   book.cancellations([{ ...cancelled, id: 'c2' }], T0 + 2 * MIN);
   assert.equal(book.report('l-renfe-Madrid-C1', T0 + 2 * MIN).source, 'renfe-cercanias', 'una cancelación después no lo cambia');
 });
+
+test('olvidar una fuente: sus servicios, sus líneas y sus recorridos en curso, una sola vez por etiqueta (que va en la copia)', () => {
+  const book = createPunctualityBook();
+  const eusko = (delay) => ({
+    id: 'euskotren:T1', source: 'euskotren', mode: 'cercanias', operator: 'Euskotren', line: 'E1', delay,
+    follow: ['s-euskotren-E1-abc1234-0800', 'l-euskotren-E1'],
+  });
+  book.observe([avant(6), eusko(0)], T0);
+  assert.ok(book.report('l-euskotren-E1', T0 + MIN));
+  assert.equal(book.forgetSource('euskotren', 'prueba'), 2, 'su servicio y su línea');
+  assert.equal(book.report('l-euskotren-E1', T0 + MIN), null);
+  assert.equal(book.report('s-euskotren-E1-abc1234-0800', T0 + MIN), null);
+  assert.ok(book.report('s-renfe-8058', T0 + MIN), 'lo de otras fuentes sigue');
+  assert.equal(book.stats().runs, 1, 'su recorrido en curso también se olvida');
+  // Lo que se ve después cuenta, y no se vuelve a olvidar: ni ahora ni tras guardar y volver.
+  book.observe([eusko(7)], T0 + 2 * MIN);
+  assert.equal(book.forgetSource('euskotren', 'prueba'), 0);
+  const again = createPunctualityBook();
+  assert.equal(again.restore(deserialize(serialize(book.snapshot()))), true);
+  assert.equal(again.forgetSource('euskotren', 'prueba'), 0);
+  assert.equal(again.report('l-euskotren-E1', T0 + 3 * MIN).days.at(-1).late, 1);
+  assert.equal(again.forgetSource('euskotren', 'otra'), 2, 'otra etiqueta sí olvida');
+  // Una copia de antes (sin etiquetas) se lee igual y olvida lo suyo.
+  const old = deserialize(serialize(book.snapshot()));
+  delete old.forgotten;
+  const fromOld = createPunctualityBook();
+  assert.equal(fromOld.restore(old), true);
+  assert.equal(fromOld.forgetSource('euskotren', 'prueba'), 2);
+});

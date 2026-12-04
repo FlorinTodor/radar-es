@@ -220,15 +220,19 @@ function createTable({ fields, metaFields, keep, max, strings, cap: wanted = 256
     },
     /** Deja libres las claves que llevan `keep` días sin escribirse. */
     prune(today) {
-      let freed = 0;
+      return this.release((i) => t.lastDay[i] <= today - keep).length;
+    },
+    /** Deja libres las claves que cumplen `drop(i)`; devuelve sus índices. */
+    release(drop) {
+      const freed = [];
       for (let i = 0; i < t.keys.length; i++) {
-        if (t.keys[i] !== null && t.lastDay[i] <= today - keep) {
+        if (t.keys[i] !== null && drop(i)) {
           t.index.delete(t.keys[i]);
           t.keys[i] = null;
           t.known[i] = 0;
           for (const f in t.cols) t.cols[f][i] = 0;
           t.free.push(i);
-          freed++;
+          freed.push(i);
         }
       }
       return freed;
@@ -312,6 +316,7 @@ export function createPunctualityBook({ keep = KEEP_DAYS, maxServices = MAX_SERV
   let runs = new Map(); // clave de servicio → { day, lastSeen, line, ended, outcome }
   let lineVehicles = new Map(); // índice de línea → huellas de los vehículos vistos hoy en ella
   let cancelledToday = new Set(); // huellas de las cancelaciones ya contadas hoy en sus líneas
+  let forgotten = new Set(); // etiquetas de lo ya olvidado con forgetSource (van en la copia)
   const full = { services: false, lines: false };
 
   /** Cambio de día: lo de «hoy» empieza de cero y se liberan las claves que ya no se guardan. */
@@ -610,6 +615,23 @@ export function createPunctualityBook({ keep = KEEP_DAYS, maxServices = MAX_SERV
       return null;
     },
 
+    /**
+     * Olvida todo lo guardado de una fuente (sus servicios, sus líneas y sus recorridos en curso), una sola vez por
+     * `tag`: para cuando se descubre que lo que se guardó de ella no valía. La etiqueta queda en la copia, así que
+     * lo que se guarde después ya no se olvida. Devuelve cuántas claves se han quitado (0 si ya se hizo).
+     * @param {string} source @param {string} tag
+     */
+    forgetSource(source, tag) {
+      if (forgotten.has(tag)) return 0;
+      forgotten.add(tag);
+      const ref = strings.ref(source);
+      const freed = services.release((i) => services.t.cols.source[i] === ref).length;
+      const freedLines = lines.release((i) => lines.t.cols.source[i] === ref);
+      for (const i of freedLines) lineVehicles.delete(i);
+      for (const k of runs.keys()) if (services.idx(k) < 0) runs.delete(k);
+      return freed + freedLines.length;
+    },
+
     /** Cuántas claves hay y si alguna tabla se ha llenado (para el registro y las pruebas). */
     stats: () => ({ services: services.size(), lines: lines.size(), runs: runs.size, strings: strings.size(), since, day, full: { ...full } }),
 
@@ -622,6 +644,7 @@ export function createPunctualityBook({ keep = KEEP_DAYS, maxServices = MAX_SERV
         runs: [...runs],
         lineVehicles: [...lineVehicles].map(([i, ids]) => [i, Uint32Array.from(ids)]),
         cancelledToday: Uint32Array.from(cancelledToday),
+        forgotten: [...forgotten],
       };
     },
 
@@ -647,6 +670,7 @@ export function createPunctualityBook({ keep = KEEP_DAYS, maxServices = MAX_SERV
       lineVehicles = new Map((Array.isArray(saved.lineVehicles) ? saved.lineVehicles : [])
         .filter(([i, ids]) => Number.isInteger(i) && ids instanceof Uint32Array).map(([i, ids]) => [i, new Set(ids)]));
       cancelledToday = new Set(saved.cancelledToday instanceof Uint32Array ? saved.cancelledToday : []);
+      forgotten = new Set((Array.isArray(saved.forgotten) ? saved.forgotten : []).filter((tag) => typeof tag === 'string'));
       return true;
     },
   };

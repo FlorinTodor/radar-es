@@ -103,7 +103,10 @@ trenes) debe guardar también su nombre, porque las partes con huella no se pued
   Al juntar el mismo tren de los feeds de Rodalies y de AV/LD/MD, la incidencia lleva las claves de los dos: el
   número y las dos líneas.
 - **Horarios GTFS con tiempo real** (AMB, Euskotren): el servicio es la línea, el origen y la hora; además, la
-  línea. Sus cancelaciones llevan las mismas claves.
+  línea. Sus cancelaciones llevan las mismas claves. Su retraso sale de cada hora prevista comparada con la de su parada en
+  el horario, buscada por su parada (`stopId`) y no sólo por su número: AMB numera 1 la de salida de los viajes que
+  aún no han salido. Un viaje cuyas horas previstas son todas las del horario, al segundo, no tiene retraso
+  conocido (así da Euskotren los que no sigue), en lugar de 0.
 - **Horarios GTFS con número propio** (Ouigo): el número de tren.
 - **Horarios GTFS sin tiempo real** (metros, tranvías, autobuses del NAP, ALSA): sólo la línea. De un servicio
   así no habría nada que contar, ni retraso ni cancelaciones. Además, sus claves hacían crecer `/api/live/buses`

@@ -633,6 +633,12 @@ atribución. Con ellas, las 550 pruebas del proyecto pasaron tres veces en local
   radar le pide desde nuestro servidor, también a la portada, aunque desde otras redes funciona. No se
   esquiva el bloqueo: la fuente está en pausa y se pide acceso ([`docs/solicitudes/`](docs/solicitudes/)).
   No hay otro canal suyo; mientras tanto, de la ciudad de Madrid salen los avisos del Ayuntamiento.
+- **Retraso de Euskotren**: su tiempo real solo da el retraso de una parte de sus trenes (12 de 317 el
+  4-12-2026); de los demás da la hora del horario, que no es una medida. Esos trenes salen donde dice su
+  horario, sin retraso, y no cuentan para la puntualidad. Hasta el 4-12-2026 se contaban como puntuales,
+  así que lo guardado de la puntualidad de Euskotren se borró ese día y sus líneas empiezan de cero.
+- **Puntualidad de AMB**: sus líneas salen con muchas lecturas de 5 minutos o más de retraso, porque así
+  lo dice su tiempo real comparado con su horario del NAP; no se ha podido contrastar con otra fuente.
 - **Metro de Madrid**: solo publica tiempos de llegada, y su horario del NAP caducó en mayo de 2026;
   sin un horario vigente no se pueden estimar sus posiciones. Metro Ligero, Metrovalencia, Granada
   y Zaragoza ya salen con posición estimada.
