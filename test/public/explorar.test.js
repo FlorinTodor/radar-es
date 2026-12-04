@@ -5,11 +5,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { EXPLORE_PATH, LATEST, SEEN_KEY, hasUnseen, markSeen } from '../../public/js/novedades.js';
 import { telegramUrl } from '../../public/js/explorar.js';
-import { vehiclePoints } from '../../public/js/minimapa.js';
+import { miniMapCredits, vehiclePoints } from '../../public/js/minimapa.js';
+import { BASEMAP_CREDIT, attribution, vehicleAttribution } from '../../public/js/mapa-base.js';
 import { EN } from '../../public/js/i18n/en.js';
 
 const read = (path) => readFile(new URL(`../../public/${path}`, import.meta.url), 'utf8');
-const [es, en, index, sitemap] = await Promise.all([read('explorar.html'), read('en/explore.html'), read('index.html'), read('sitemap.xml')]);
+const [es, en, index, sitemap, miniSrc] = await Promise.all([read('explorar.html'), read('en/explore.html'), read('index.html'), read('sitemap.xml'), read('js/minimapa.js')]);
 
 /** Un almacenamiento en memoria, como localStorage. */
 const memoryStorage = (initial = {}) => {
@@ -110,4 +111,25 @@ test('los puntos del mapa pequeño: su clase de retraso, y los estimados sin col
   assert.deepEqual(features.map((f) => f.properties), [{ c: 1, est: false }, { c: 3, est: false }, { c: 0, est: true }, { c: 4, est: false }]);
   assert.deepEqual(vehiclePoints(null).features, []);
   assert.deepEqual(vehiclePoints({ vehicles: 'x' }).features, []);
+});
+
+test('las atribuciones del mapa pequeño van debajo y son las de lo que pinta: el mapa base y los vehículos', () => {
+  // Dentro del mapa, el control de MapLibre desplegado tapaba el mapa entero (4-12-2026).
+  assert.match(miniSrc, /attributionControl: false/);
+  for (const html of [es, en]) {
+    assert.match(html, /<\/div>\s*<figcaption class="minimapa-creditos" id="minimapa-creditos"><\/figcaption>\s*<\/figure>/, 'debajo del mapa, fuera del enlace');
+  }
+  const all = attribution();
+  const vehicles = vehicleAttribution();
+  assert.ok(vehicles.every((a) => all.includes(a)), 'las mismas fórmulas que el mapa en directo');
+  for (const needed of ['Origen de los datos: Renfe Operadora', 'MITRAMS', 'CRTM', 'TRAM Barcelona', 'Fuente: TMB', 'IGR-RT', 'Administrador de infraestructuras ferroviarias', '/legal#fuentes']) {
+    assert.ok(vehicles.some((a) => a.includes(needed)), needed);
+  }
+  for (const other of ['AEMET', 'DGT', 'GDACS', 'NASA FIRMS', 'terremotos', 'Junta de Andalucía']) {
+    assert.ok(!vehicles.some((a) => a.includes(other)), `${other} no sale en el mapa pequeño`);
+  }
+  const credits = miniMapCredits();
+  assert.ok(credits.startsWith(BASEMAP_CREDIT), 'primero, el mapa base');
+  assert.match(BASEMAP_CREDIT, /OpenFreeMap.*OpenMapTiles.*OpenStreetMap/);
+  assert.ok(credits.endsWith('<a href="/legal#fuentes">Fuentes y licencias</a>'), 'y al final, el enlace a todas las fuentes');
 });
