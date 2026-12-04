@@ -1,10 +1,11 @@
 // El mapa pequeño de «Explorar»: España con los trenes, metros y tranvías de ahora, que al pulsarlo vuelve al mapa en
-// directo. No se mueve ni se acerca (interactive: false): encima va un enlace que lo tapa entero, y sólo el botón de
-// las atribuciones queda por encima de él (style.css). Si el navegador no puede dibujar el mapa (sin WebGL), queda el
+// directo. No se mueve ni se acerca (interactive: false) y encima va un enlace que lo tapa entero. Sus atribuciones no
+// van dentro (el control de MapLibre, desplegado, tapaba el mapa entero): van debajo, en una línea, y sólo las de lo que
+// pinta, el mapa base y los vehículos (miniMapCredits). Si el navegador no puede dibujar el mapa (sin WebGL), queda el
 // enlace con su fondo.
 import { STATUS, delayClass } from './format.js';
 import { t } from './i18n.js';
-import { STYLE, attribution, hideMissingBasemapImages, spanishLabels } from './mapa-base.js';
+import { BASEMAP_CREDIT, STYLE, hideMissingBasemapImages, spanishLabels, vehicleAttribution } from './mapa-base.js';
 
 /** Cada cuánto se vuelven a pedir los vehículos, con la página a la vista. */
 export const REFRESH_MS = 30_000;
@@ -12,8 +13,6 @@ export const REFRESH_MS = 30_000;
 export const BOUNDS = [[-9.6, 35.9], [4.4, 43.9]];
 /** Margen al encuadrar: abajo, el sitio del letrero «Volver al mapa en directo», para que no tape el sur. */
 const PADDING = { top: 8, right: 8, bottom: 44, left: 8 };
-/** Cuánto se ve desplegada la atribución al cargar, antes de plegarse en su botón (i). */
-export const ATTRIBUTION_MS = 6_000;
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
 
@@ -36,6 +35,15 @@ export function vehiclePoints(live) {
 }
 
 /**
+ * Las atribuciones del mapa pequeño, para la línea de debajo: la del mapa base y las de los datos de los vehículos, con
+ * el enlace a todas las fuentes al final.
+ */
+export function miniMapCredits() {
+  const [sourcesLink, ...vehicles] = vehicleAttribution();
+  return [BASEMAP_CREDIT, ...vehicles, sourcesLink].join(' · ');
+}
+
+/**
  * Dibuja el mapa pequeño en `container`. Devuelve el mapa, o null si no se ha podido (sin WebGL o sin MapLibre).
  * @param {HTMLElement} container
  */
@@ -50,20 +58,14 @@ export async function miniMap(container) {
       bounds: BOUNDS,
       fitBoundsOptions: { padding: PADDING },
       interactive: false,
-      attributionControl: { compact: true, customAttribution: attribution() },
-      locale: {
-        'Map.Title': t('Mapa'),
-        'AttributionControl.ToggleAttribution': t('Mostrar u ocultar las atribuciones'),
-      },
+      attributionControl: false, // van debajo del mapa (miniMapCredits)
+      locale: { 'Map.Title': t('Mapa') },
     });
   } catch {
     container.closest('.minimapa')?.classList.add('sin-mapa');
     return null;
   }
   hideMissingBasemapImages(map);
-  // La atribución sale desplegada al cargar, como en el mapa en directo en el móvil, que la pliega en su botón (i) al
-  // mover el mapa. Este no se mueve, y desplegada taparía medio mapa: se pliega sola a los pocos segundos.
-  setTimeout(() => container.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'), ATTRIBUTION_MS);
   // Con otro ancho (al girar el móvil) se vuelve a encuadrar España entera.
   map.on('resize', () => map.fitBounds(BOUNDS, { padding: PADDING, animate: false }));
 

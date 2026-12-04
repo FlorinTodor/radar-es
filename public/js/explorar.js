@@ -2,7 +2,7 @@
 // pequeño que vuelve al mapa en directo (minimapa.js). Cada página está escrita en su idioma: lo que pinta este script
 // (las atribuciones del mapa pequeño) va en el de la página, no en el guardado de la web.
 import { useLang } from './i18n.js';
-import { miniMap } from './minimapa.js';
+import { miniMap, miniMapCredits } from './minimapa.js';
 import { markSeen } from './novedades.js';
 
 /** El enlace al bot de Telegram, si el servidor tiene uno (lo dice /api/about); si no, null. */
@@ -18,6 +18,8 @@ if (typeof document !== 'undefined' && document.getElementById('minimapa-mapa'))
   document.documentElement.lang = pageLang;
 
   markSeen(); // el punto del botón «Explorar» del mapa ya no sale hasta la próxima novedad
+  const credits = document.getElementById('minimapa-creditos');
+  if (credits) credits.innerHTML = miniMapCredits(); // después de useLang: el enlace a las fuentes, en su idioma
   miniMap(document.getElementById('minimapa-mapa'));
 
   // La tarjeta del bot sólo sale si el servidor tiene bot (en el entorno de pruebas, por ejemplo, no lo tiene).

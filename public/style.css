@@ -461,11 +461,11 @@ body.doc { overflow: auto; display: block; }
 }
 
 /* ---------- Explorar (/explorar y /en/explore) ----------
-   Arriba, el texto y el mapa pequeño (js/minimapa.js): un enlace lo tapa entero y vuelve al mapa en directo; sólo el
-   botón de las atribuciones de MapLibre queda por encima del enlace. Debajo, una tarjeta por página. */
+   Arriba, el texto y el mapa pequeño (js/minimapa.js): un enlace lo tapa entero y vuelve al mapa en directo; debajo
+   del mapa, en letra pequeña, sus atribuciones. Debajo, una tarjeta por página. */
 .explorar-cabecera { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: center; }
 .minimapa {
-  position: relative; isolation: isolate; height: 220px; margin: 0; overflow: hidden;
+  position: relative; isolation: isolate; height: 220px; overflow: hidden;
   border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
 }
 .minimapa-mapa { position: absolute; inset: 0; }
@@ -481,7 +481,9 @@ body.doc { overflow: auto; display: block; }
 }
 .minimapa-enlace:hover .minimapa-texto, .minimapa-enlace:focus-visible .minimapa-texto { border-color: var(--accent); }
 .minimapa-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--st-good); animation: pulse 2s ease-in-out infinite; }
-.minimapa .maplibregl-ctrl-bottom-right { z-index: 3; }
+.minimapa-figura { margin: 0; }
+.minimapa-creditos { margin-top: 6px; font-size: 10.5px; line-height: 1.45; color: var(--muted); }
+.doc-body .minimapa-creditos a { color: var(--ink-2); text-decoration-color: rgba(255, 255, 255, 0.25); }
 /* Sin WebGL no hay mapa: queda el enlace sobre un fondo con la silueta del radar. */
 .minimapa.sin-mapa { background: radial-gradient(circle at 50% 45%, rgba(110, 168, 254, 0.18), transparent 60%), var(--surface); }
 .explorar-lista {
