@@ -34,6 +34,21 @@ button { font: inherit; color: inherit; }
 .brand { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 650; font-size: 16px; color: var(--ink); white-space: nowrap; }
 .brand svg { color: var(--accent); }
 
+/* Botón «Explorar» (index.html): lleva a /explorar, con todo lo que hay además del mapa. El punto sale mientras
+   haya una novedad que este navegador no ha visto (js/novedades.js). */
+.explore {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; flex: none;
+  padding: 5px 12px 5px 9px; border: 1px solid rgba(110, 168, 254, 0.45); border-radius: 999px;
+  background: rgba(110, 168, 254, 0.12); color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+.explore svg { color: var(--accent); }
+.explore:hover, .explore:focus-visible { background: rgba(110, 168, 254, 0.24); border-color: var(--accent); }
+.explore:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.explore-new {
+  position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--st-warning); box-shadow: 0 0 0 2px var(--surface);
+}
+
 .live { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 12px; white-space: nowrap; }
 .live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--st-none); }
 .live[data-state="live"] .dot { background: var(--st-good); animation: pulse 2s ease-in-out infinite; }
@@ -445,6 +460,55 @@ body.doc { overflow: auto; display: block; }
   .doc-body td[data-label]:not(:first-child)::before { content: attr(data-label) ": "; color: var(--muted); }
 }
 
+/* ---------- Explorar (/explorar y /en/explore) ----------
+   Arriba, el texto y el mapa pequeño (js/minimapa.js): un enlace lo tapa entero y vuelve al mapa en directo; sólo el
+   botón de las atribuciones de MapLibre queda por encima del enlace. Debajo, una tarjeta por página. */
+.explorar-cabecera { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: center; }
+.minimapa {
+  position: relative; isolation: isolate; height: 220px; margin: 0; overflow: hidden;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+}
+.minimapa-mapa { position: absolute; inset: 0; }
+.minimapa-enlace {
+  position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-end; padding: 10px;
+  border-radius: 12px; text-decoration: none;
+}
+.doc-body a.minimapa-enlace { color: var(--ink); }
+.minimapa-enlace:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.minimapa-texto {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--border);
+  border-radius: 999px; background: rgba(13, 13, 13, 0.85); font-size: 13px; font-weight: 600;
+}
+.minimapa-enlace:hover .minimapa-texto, .minimapa-enlace:focus-visible .minimapa-texto { border-color: var(--accent); }
+.minimapa-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--st-good); animation: pulse 2s ease-in-out infinite; }
+.minimapa .maplibregl-ctrl-bottom-right { z-index: 3; }
+/* Sin WebGL no hay mapa: queda el enlace sobre un fondo con la silueta del radar. */
+.minimapa.sin-mapa { background: radial-gradient(circle at 50% 45%, rgba(110, 168, 254, 0.18), transparent 60%), var(--surface); }
+.explorar-lista {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px;
+  margin: 0; padding: 0; list-style: none;
+}
+.doc-body .explorar-lista li { margin: 0; }
+/* Lo nuevo va en tarjetas más anchas: el título y su marca «Nuevo» caben en una línea. */
+.explorar-lista.explorar-novedades { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.explorar-tarjeta {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr); align-content: start; gap: 4px 12px; height: 100%; padding: 14px 16px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); text-decoration: none;
+}
+.doc-body a.explorar-tarjeta { color: var(--ink-2); }
+.explorar-tarjeta svg { grid-row: span 2; color: var(--accent); }
+.explorar-tarjeta:hover, .explorar-tarjeta:focus-visible { border-color: rgba(110, 168, 254, 0.6); background: var(--surface-2); }
+.explorar-titulo { color: var(--ink); font-size: 15px; font-weight: 650; }
+.explorar-texto { font-size: 13px; line-height: 1.45; }
+.explorar-nuevo {
+  margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--st-warning); color: #0d0d0d;
+  font-size: 11px; font-weight: 700; vertical-align: 2px;
+}
+@media (max-width: 760px) {
+  .explorar-cabecera { grid-template-columns: 1fr; gap: 4px; }
+  .minimapa { height: 190px; }
+}
+
 /* ---------- El día en cifras (/el-dia-en-cifras) ----------
    Gráficas con las reglas de la casa: una serie en azul (#3987e5, el paso oscuro de la paleta), la
    referencia (el mismo día de la semana anterior) en gris, rejilla de un pelo y el texto en sus tintas. */
@@ -525,6 +589,7 @@ body.doc { overflow: auto; display: block; }
 
   .topbar { flex-wrap: wrap; gap: 2px 12px; min-height: 0; padding: 6px 12px 4px; }
   .brand { font-size: 15px; }
+  .explore { padding: 4px 10px 4px 8px; font-size: 12.5px; }
   .live { margin-left: auto; }
   .lang-switch button, .lang-switch a { min-width: 30px; min-height: 30px; padding: 0 6px; font-size: 11.5px; }
   .author { gap: 2px; padding-left: 8px; }
