@@ -1167,6 +1167,47 @@ Ninguna por ahora.
 
 ## Posibles mejoras
 
+- Avisar de los cortes de línea. Hoy la alerta de trenes detenidos solo salta con trenes parados en plena
+  vía, y en un corte los trenes se quedan esperando en las estaciones: el 19-dic-2026, con la alta
+  velocidad Madrid-Andalucía cortada entre La Sagra y Mora por el viento, el radar no sacó ninguna alerta
+  propia. Señales que se podrían juntar en un mismo eje:
+  - en un sentido no circula ningún tren, cuando según el horario debería haber varios;
+  - varios trenes seguidos sin datos (ese día, cinco de los que salían de Atocha hacia el sur);
+  - trenes del otro sentido parados en estaciones, con el retraso subiendo.
+- Trenes sin datos mejor situados: ese mismo día, cuatro de esos cinco salían en su estación de origen
+  («iría entre Madrid y Málaga») cuando por su hora deberían ir mucho más al sur, y otro salía bien, en
+  Córdoba. Revisar por qué (quizá les faltan las paradas intermedias en el horario, con la línea recién
+  reabierta el 17-dic). Y juntar en una sola ficha los que coinciden en el mismo sitio, en lugar de
+  varios iconos uno encima de otro.
+- Decir en la ficha en qué estación está parado un tren: Renfe dio el Avlo 02137 como parado en una
+  estación (Ciudad Real) y la ficha no lo decía; con el AVE parado en Córdoba sí salía.
+- Más páginas que encuentren los buscadores: hoy casi todo vive dentro del mapa y solo se indexan unas
+  pocas páginas. Páginas servidas desde el servidor, con caché, por línea, núcleo, estación, tramo de
+  alta velocidad y día de «El día en cifras» (vehículos e incidencias seguirían sin indexar); sitemap
+  índice, hreflang, datos estructurados, IndexNow y enlaces desde las fichas. Donde se puede ganar es en
+  las búsquedas diarias con dato vivo («retrasos R2 hoy», «trenes cancelados hoy»).
+- Ideas para que se conozca más (estudio del 25-11-2026), aún sin hacer:
+  - servicios mínimos en directo los días de huelga: lo que circula frente a lo que se programó;
+  - aviso temprano: medir cuánto antes ve el radar una incidencia que el aviso oficial;
+  - observatorio de lo que no se publica: qué operadores y datos faltan frente a lo que pide la
+    normativa europea;
+  - moviola: volver a ver en el mapa cualquier día pasado (hace falta guardar las posiciones);
+  - «hasta dónde llegas sin coche» (isócronas) y municipios sin transporte público, con los horarios
+    del NAP y calculado fuera del servidor del radar;
+  - vista 3D de noche;
+  - widgets para medios y modo pantalla;
+  - canales automáticos por núcleo (Telegram, Bluesky, Mastodon);
+  - más rápidas: ascensores fuera de servicio, modo ligero para emergencias y avisos web push.
+- Un agente que proponga publicaciones en X (y en Bluesky o Mastodon) con lo más relevante del radar y
+  de las noticias del día:
+  - fuera del servidor del radar (Cloudflare Workers), leyendo su API pública como un visitante más;
+  - las noticias, solo como aviso para mirar qué enseña el radar en ese sitio, nunca como fuente;
+  - las cifras, con plantillas, para que no diga nada que no esté en los datos, y la atribución de cada
+    fuente;
+  - con imagen: la tarjeta de compartir que ya genera el radar o una captura del mapa en ese tramo;
+  - cada publicación, aprobada a mano antes de salir (una cuenta que publique sola tiene que llevar la
+    etiqueta de automatizada de X).
+
 - El enlace de cada aviso en los mensajes del bot de Telegram: al reenviarlo por WhatsApp saldría con su tarjeta.
 - Paradas de los autobuses con GPS (hoy sólo su recorrido y lo que les queda): de su horario, como las de los
   que van por horario.
