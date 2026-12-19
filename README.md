@@ -1172,13 +1172,16 @@ Ninguna por ahora.
   velocidad Madrid-Andalucía cortada entre La Sagra y Mora por el viento, el radar no sacó ninguna alerta
   propia. Señales que se podrían juntar en un mismo eje:
   - en un sentido no circula ningún tren, cuando según el horario debería haber varios;
-  - varios trenes seguidos sin datos (ese día, cinco de los que salían de Atocha hacia el sur);
+  - varios trenes seguidos sin datos (ese día, cinco de los que salían de Atocha hacia el sur, el
+    primero echado en falta ya desde las 15:30);
   - trenes del otro sentido parados en estaciones, con el retraso subiendo.
-- Trenes sin datos mejor situados: ese mismo día, cuatro de esos cinco salían en su estación de origen
-  («iría entre Madrid y Málaga») cuando por su hora deberían ir mucho más al sur, y otro salía bien, en
-  Córdoba. Revisar por qué (quizá les faltan las paradas intermedias en el horario, con la línea recién
-  reabierta el 17-dic). Y juntar en una sola ficha los que coinciden en el mismo sitio, en lugar de
-  varios iconos uno encima de otro.
+- Trenes sin datos:
+  - decir cuándo no consta que hayan salido: si su operador no ha publicado nada de él desde su hora de
+    salida, decirlo así, y no solo «ahora iría entre…» (que sale de su horario). Ese día, un viajero del
+    Intercity de las 15:20 a Cádiz contó a las 18:22 que seguían en Atocha; el radar lo situaba allí
+    (su siguiente parada en el horario era Jerez) y lo echaba en falta desde las 15:30;
+  - juntar en una sola ficha los que coinciden en la misma estación, en lugar de varios iconos uno
+    encima de otro.
 - Decir en la ficha en qué estación está parado un tren: Renfe dio el Avlo 02137 como parado en una
   estación (Ciudad Real) y la ficha no lo decía; con el AVE parado en Córdoba sí salía.
 - Más páginas que encuentren los buscadores: hoy casi todo vive dentro del mapa y solo se indexan unas
